@@ -78,8 +78,10 @@ export class Tablero {
     const pendientes = [];
     for (const [casilla, datos] of deseadas) {
       const misma = tomar(casilla, datos);
-      if (misma) siguientes.set(casilla, misma);
-      else pendientes.push([casilla, datos]);
+      if (misma) {
+        this.colocar(misma.nodo, casilla);
+        siguientes.set(casilla, misma);
+      } else pendientes.push([casilla, datos]);
     }
     for (const [casilla, datos] of pendientes) {
       const preferida = uci && uci.slice(2, 4) === casilla ? tomar(uci.slice(0, 2), datos) : null;
@@ -99,7 +101,7 @@ export class Tablero {
       if (!ganador || color === ganador) nodo.remove();
       else {
         nodo.classList.add('capturada');
-        nodo.animate({ opacity: [1, 0] }, { duration: 120, delay: 240, fill: 'both' }).onfinish = () => nodo.remove();
+        nodo.animate({ opacity: [1, 0] }, { duration: this.alInstante ? 0 : 120, delay: this.alInstante ? 0 : 240, fill: 'both' }).onfinish = () => nodo.remove();
       }
     }
     this.piezas = siguientes;
@@ -356,39 +358,56 @@ export class Tablero {
     const menu = h('div', { class: 'coronacion', role: 'dialog', 'aria-label': 'Choose a piece' },
       opciones.map((opcion) =>
         h('button', { type: 'button', 'aria-label': NOMBRES[opcion.promotion], onclick: () => { cerrar(); this.jugar(opcion); } }, pieza(opcion.color, opcion.promotion))),
-      h('button', { type: 'button', class: 'cancelar', onclick: () => { cerrar(); this.permitir(true); } }, 'Cancel'));
+      h('button', { type: 'button', class: 'cancelar', onclick: () => { cerrar(); this.devolver(opciones[0].from); this.permitir(true); } }, 'Cancel'));
     this.nodo.append(menu);
     menu.querySelector('button').focus();
   }
 
+  devolver(casilla) {
+    this.colocar(this.piezas.get(casilla).nodo, casilla);
+  }
+
   tomar(evento) {
     const casilla = evento.target.closest('.casilla')?.dataset.casilla;
-    if (!this.activo || !casilla || evento.button !== 0 || evento.ctrlKey) return;
+    if (!this.activo || !casilla || evento.button !== 0 || evento.ctrlKey || this.nodo.classList.contains('arrastrando')) return;
     if (this.elegida && this.elegida !== casilla && this.intentar(this.elegida, casilla)) return;
     if (!this.elegir(casilla)) return;
-    const { nodo } = this.piezas.get(casilla);
-    const marco = this.nodo.getBoundingClientRect();
-    const lado = marco.width / 8;
-    let arrastrando = false;
-    const mover = (movimiento) => {
-      if (!arrastrando && Math.hypot(movimiento.clientX - evento.clientX, movimiento.clientY - evento.clientY) < 5) return;
-      arrastrando = true;
-      nodo.classList.add('en-mano');
-      nodo.style.transform = `translate(${movimiento.clientX - marco.left - lado / 2}px, ${movimiento.clientY - marco.top - lado / 2}px)`;
+    this.arrastrar(this.piezas.get(casilla).nodo, evento);
+  }
+
+  arrastrar(nodo, inicio) {
+    const seguir = ({ clientX, clientY, pointerId }) => {
+      if (pointerId !== inicio.pointerId) return;
+      const marco = this.nodo.getBoundingClientRect();
+      const medio = marco.width / 16;
+      nodo.style.transform = `translate(${clientX - marco.left - medio}px, ${clientY - marco.top - medio}px)`;
     };
     const terminar = (final) => {
-      removeEventListener('pointermove', mover);
+      if (final.pointerId !== inicio.pointerId) return;
+      removeEventListener('pointermove', seguir);
       removeEventListener('pointerup', terminar);
       removeEventListener('pointercancel', terminar);
+      this.nodo.classList.remove('arrastrando');
+      const origen = this.casillaDe(nodo);
+      const destino = final.type === 'pointercancel' ? null : this.casillaEn(final);
+      this.alInstante = true;
+      const jugada = this.activo && origen && destino && destino !== origen && this.intentar(origen, destino);
+      this.alInstante = false;
+      const casilla = jugada ? destino : origen;
+      if (casilla) this.colocar(nodo, casilla);
+      nodo.getBoundingClientRect();
       nodo.classList.remove('en-mano');
-      if (!arrastrando) return;
-      const columna = Math.floor((final.clientX - marco.left) / lado);
-      const fila = Math.floor((final.clientY - marco.top) / lado);
-      const dentro = columna >= 0 && columna < 8 && fila >= 0 && fila < 8;
-      if (final.type === 'pointercancel' || !dentro || !this.activo || !this.intentar(casilla, this.nombreEn(columna, fila))) this.colocar(nodo, casilla);
     };
-    addEventListener('pointermove', mover);
+    nodo.classList.add('en-mano');
+    this.nodo.classList.add('arrastrando');
+    seguir(inicio);
+    addEventListener('pointermove', seguir);
     addEventListener('pointerup', terminar);
     addEventListener('pointercancel', terminar);
+  }
+
+  casillaDe(nodo) {
+    for (const [casilla, pieza] of this.piezas) if (pieza.nodo === nodo) return casilla;
+    return null;
   }
 }

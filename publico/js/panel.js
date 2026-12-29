@@ -1,10 +1,10 @@
 import { api, avisar, enlace, fecha, h, pausa, plural } from './dom.js';
-import { barra, enlacePartida, lineaRating } from './graficas.js';
+import { barra, enlacePartida, lineaRating, signo } from './graficas.js';
 import { Tablero } from './tablero.js';
 
 const FASES = { apertura: 'Opening', medio: 'Middlegame', final: 'Endgame' };
 const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
-const RESULTADOS = { 1: 'Won', 0.5: 'Drawn', 0: 'Lost' };
+const RESULTADOS = { 1: 'Won', 0.5: 'Draw', 0: 'Lost' };
 const TRABAJANDO = new Set(['descargando', 'analizando']);
 const REFRESCO_MS = 6000;
 
@@ -116,7 +116,7 @@ const aperturas = ({ aperturas: lista }) => seccion('Your openings', null, tabla
 const partidas = (usuario, { partidas: lista }) => seccion('Your games', null, tabla(['Opponent', 'Result', 'Opening', 'Accuracy', 'Mistakes', 'Date'],
   lista.map((partida) => h('tr', {},
     h('td', {}, enlace(`/game/${usuario}/${partida.id}`, {}, partida.rival), h('span', { class: 'tenue' }, ` ${partida.ratingRival ?? ''}`)),
-    h('td', {}, RESULTADOS[partida.resultado]), h('td', {}, partida.apertura), h('td', {}, partida.precision.toFixed(1)), h('td', {}, String(partida.errores)), h('td', {}, fecha(partida.fecha))))));
+    h('td', {}, signo(partida.resultado), RESULTADOS[partida.resultado]), h('td', {}, partida.apertura), h('td', {}, partida.precision.toFixed(1)), h('td', {}, String(partida.errores)), h('td', {}, fecha(partida.fecha))))));
 
 export async function verPanel(vista, { partes: [usuario], ir }) {
   const avance = h('div', { class: 'avance', role: 'status' });

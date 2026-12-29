@@ -1,6 +1,14 @@
 import { enlace, fecha, h } from './dom.js';
 
 const ANCHO = 720;
+const DESENLACES = { 1: 'won', 0: 'lost', 0.5: 'drew' };
+const SIGNOS = { 1: 'M8 4v8M4 8h8', 0: 'M4 8h8', 0.5: 'M4 6h8M4 10h8' };
+
+export const signo = (resultado) => h('svg', { viewBox: '0 0 16 16', class: `signo ${DESENLACES[resultado]}`, 'aria-hidden': 'true' },
+  h('rect', { width: 16, height: 16, rx: 3.5 }), h('path', { d: SIGNOS[resultado] }));
+
+const leyenda = () => h('p', { class: 'leyenda tenue' }, [[1, 'Won'], [0, 'Lost'], [0.5, 'Draw']].map(([resultado, nombre]) =>
+  h('span', {}, resultado === 0.5 ? signo(resultado) : h('i', { class: `muestra ${DESENLACES[resultado]}` }), nombre)));
 
 function trazar(valores, alto, [minimo, maximo]) {
   const x = (i) => (valores.length === 1 ? ANCHO / 2 : (i / (valores.length - 1)) * ANCHO);
@@ -20,12 +28,14 @@ export function lineaRating(serie, ritmo) {
   const marcas = [];
   for (let valor = escala[0]; valor <= escala[1]; valor += paso) marcas.push(valor);
   const cruz = h('line', { class: 'cruz', y1: 0, y2: alto, visibility: 'hidden' });
-  const punto = h('div', { class: 'punto' });
+  const punto = h('div');
   const nota = h('div', { class: 'nota', role: 'status' });
   const ultimo = valores.length - 1;
+  const lugar = (i) => `left:${(x(i) / ANCHO) * 100}%;top:${y(valores[i])}px`;
   const ubicar = (i) => {
-    punto.style.left = `${(x(i) / ANCHO) * 100}%`;
-    punto.style.top = `${y(valores[i])}px`;
+    punto.className = `punto ${DESENLACES[puntos[i].resultado]}`;
+    punto.style.cssText = lugar(i);
+    punto.replaceChildren(...(puntos[i].resultado === 0.5 ? [signo(0.5)] : []));
   };
   const mostrar = (i) => {
     ubicar(i);
@@ -33,7 +43,7 @@ export function lineaRating(serie, ritmo) {
     cruz.setAttribute('x2', x(i));
     cruz.setAttribute('visibility', 'visible');
     const { rating, rival, fecha: dia, resultado } = puntos[i];
-    nota.textContent = `${rating}, ${{ 1: 'won', 0: 'lost', 0.5: 'drew' }[resultado]} against ${rival}, ${fecha(dia)}`;
+    nota.textContent = `${rating}, ${DESENLACES[resultado]} against ${rival}, ${fecha(dia)}`;
   };
   const reposo = () => {
     ubicar(ultimo);
@@ -61,9 +71,10 @@ export function lineaRating(serie, ritmo) {
     marcas.map((valor) => h('line', { class: 'guia', x1: 0, x2: ANCHO, y1: y(valor), y2: y(valor) })),
     h('path', { class: 'area', d: `${d}L${ANCHO} ${alto}L0 ${alto}Z` }),
     h('path', { class: 'trazo', d }), cruz),
+  puntos.map(({ resultado }, i) => h('div', { class: `punto partida ${DESENLACES[resultado]}`, style: lugar(i) }, resultado === 0.5 && signo(resultado))),
   punto);
   reposo();
-  return h('div', { class: 'grafica' }, nota, h('div', { class: 'con-eje' }, h('div', { class: 'eje' }, marcas.map((valor) => h('span', { style: `top:${y(valor)}px` }, String(valor)))), lienzo));
+  return h('div', { class: 'grafica' }, nota, h('div', { class: 'con-eje' }, h('div', { class: 'eje' }, marcas.map((valor) => h('span', { style: `top:${y(valor)}px` }, String(valor)))), lienzo), leyenda());
 }
 
 export function lineaVentaja(partida, alElegir) {
