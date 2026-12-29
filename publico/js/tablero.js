@@ -1,5 +1,7 @@
 import { Chess } from '/chess.js';
 import { h, pausa, quieto } from './dom.js';
+import { trazarFlecha } from './flechas.js';
+import { insignia } from './insignias.js';
 import { leerFen, pieza } from './piezas.js';
 
 const NOMBRES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -8,7 +10,7 @@ const FLECHAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], Arrow
 const RETRASOS = [0, 70, 140];
 
 export class Tablero {
-  constructor({ orientacion = 'w', alJugar = null, etiqueta = 'Board' } = {}) {
+  constructor({ orientacion = 'w', alJugar = null, anotable = false, etiqueta = 'Board' } = {}) {
     this.orientacion = orientacion;
     this.alJugar = alJugar;
     this.activo = false;
@@ -19,10 +21,13 @@ export class Tablero {
     this.capaFantasma = h('div', { class: 'capa' });
     this.capaPiezas = h('div', { class: 'capa' });
     this.capaFlechas = h('svg', { class: 'capa', viewBox: '0 0 8 8', 'aria-hidden': 'true' });
-    this.nodo = h('div', { class: 'tablero' }, this.capaCasillas, this.capaPiezas, this.capaFantasma, this.capaFlechas);
+    this.capaNotas = h('svg', { class: 'capa', viewBox: '0 0 8 8', 'aria-hidden': 'true' });
+    this.capaInsignias = h('div', { class: 'capa' });
+    this.nodo = h('div', { class: 'tablero' }, this.capaCasillas, this.capaPiezas, this.capaFantasma, this.capaFlechas, this.capaNotas, this.capaInsignias);
     this.casillas = new Map();
     this.dibujarCasillas();
     if (alJugar) this.escuchar();
+    if (anotable || alJugar) this.permitirNotas();
   }
 
   dibujarCasillas() {
@@ -58,6 +63,8 @@ export class Tablero {
   }
 
   poner(fen, uci = null) {
+    this.quitarCalificacion();
+    this.capaFlechas.replaceChildren();
     const deseadas = leerFen(fen);
     const actuales = this.piezas;
     const siguientes = new Map();
@@ -116,26 +123,97 @@ export class Tablero {
     return null;
   }
 
+  calificar(uci, clase) {
+    this.quitarCalificacion();
+    const destino = uci.slice(2, 4);
+    for (const nombre of [uci.slice(0, 2), destino]) this.casillas.get(nombre).classList.add('tono', `clase-${clase}`);
+    const marca = h('div', { class: 'lugar-insignia' }, insignia(clase));
+    this.colocar(marca, destino);
+    this.capaInsignias.replaceChildren(marca);
+  }
+
+  quitarCalificacion() {
+    this.capaInsignias.replaceChildren();
+    for (const casilla of this.casillas.values()) {
+      if (casilla.classList.contains('tono')) casilla.classList.remove('tono', ...[...casilla.classList].filter((clase) => clase.startsWith('clase-')));
+    }
+  }
+
+  borrarNotas() {
+    this.notas?.clear();
+    this.capaNotas.replaceChildren();
+    for (const casilla of this.casillas.values()) casilla.classList.remove('anotada');
+  }
+
+  permitirNotas() {
+    this.notas = new Map();
+    this.nodo.addEventListener('contextmenu', (evento) => evento.preventDefault());
+    this.nodo.addEventListener('mousedown', (evento) => evento.target.closest('.casilla') && evento.preventDefault());
+    this.nodo.addEventListener('pointerdown', (evento) => {
+      const derecho = evento.button === 2 || (evento.button === 0 && evento.ctrlKey);
+      if (!derecho) return this.borrarNotas();
+      const desde = this.casillaEn(evento);
+      return desde && this.anotar(desde);
+    });
+  }
+
+  casillaEn({ clientX, clientY }) {
+    const marco = this.nodo.getBoundingClientRect();
+    const columna = Math.floor(((clientX - marco.left) / marco.width) * 8);
+    const fila = Math.floor(((clientY - marco.top) / marco.height) * 8);
+    return columna >= 0 && columna < 8 && fila >= 0 && fila < 8 ? this.nombreEn(columna, fila) : null;
+  }
+
+  anotar(desde) {
+    let previa = null;
+    const mover = (evento) => {
+      previa?.remove();
+      const hasta = this.casillaEn(evento);
+      previa = hasta && hasta !== desde ? this.dibujarFlecha(desde + hasta, 'nota') : null;
+      if (previa) this.capaNotas.append(previa);
+    };
+    const terminar = (evento) => {
+      removeEventListener('pointermove', mover);
+      removeEventListener('pointerup', terminar);
+      removeEventListener('pointercancel', terminar);
+      previa?.remove();
+      const hasta = this.casillaEn(evento);
+      if (evento.type === 'pointercancel' || !hasta) return;
+      if (hasta === desde) this.casillas.get(desde).classList.toggle('anotada');
+      else if (this.notas.has(desde + hasta)) {
+        this.notas.get(desde + hasta).remove();
+        this.notas.delete(desde + hasta);
+      } else {
+        const flecha = this.dibujarFlecha(desde + hasta, 'nota');
+        this.notas.set(desde + hasta, flecha);
+        this.capaNotas.append(flecha);
+      }
+    };
+    addEventListener('pointermove', mover);
+    addEventListener('pointerup', terminar);
+    addEventListener('pointercancel', terminar);
+  }
+
   limpiar() {
     this.detenerFantasma();
+    this.borrarNotas();
+    this.quitarCalificacion();
     this.capaFlechas.replaceChildren();
-    for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino', 'captura', 'pista', 'falla');
+    for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino', 'captura', 'pista');
   }
 
   marcar(casilla, clase) {
     this.casillas.get(casilla)?.classList.add(clase);
   }
 
+  dibujarFlecha(uci, clase) {
+    const centro = (casilla) => this.lugar(casilla).map((valor) => valor + 0.5);
+    const { linea, punta } = trazarFlecha(centro(uci.slice(0, 2)), centro(uci.slice(2, 4)));
+    return h('g', { class: `flecha ${clase}` }, h('path', { d: linea, class: 'cuerpo-flecha' }), h('path', { d: punta }));
+  }
+
   flecha(uci, clase) {
-    const [x1, y1] = this.lugar(uci.slice(0, 2)).map((valor) => valor + 0.5);
-    const [x2, y2] = this.lugar(uci.slice(2, 4)).map((valor) => valor + 0.5);
-    const largo = Math.hypot(x2 - x1, y2 - y1);
-    const [dx, dy] = [(x2 - x1) / largo, (y2 - y1) / largo];
-    const [bx, by] = [x2 - dx * 0.38, y2 - dy * 0.38];
-    const punta = `M${x2 - dx * 0.08} ${y2 - dy * 0.08}L${bx - dy * 0.2} ${by + dx * 0.2}L${bx + dy * 0.2} ${by - dx * 0.2}Z`;
-    this.capaFlechas.append(
-      h('g', { class: `flecha ${clase}` }, h('line', { x1: x1 + dx * 0.25, y1: y1 + dy * 0.25, x2: bx, y2: by }), h('path', { d: punta })),
-    );
+    this.capaFlechas.append(this.dibujarFlecha(uci, clase));
   }
 
   fantasma(uci) {
@@ -268,6 +346,7 @@ export class Tablero {
   }
 
   jugar(jugada) {
+    this.borrarNotas();
     this.poner(jugada.after, jugada.lan);
     this.alJugar({ uci: jugada.lan, san: jugada.san, fen: jugada.after });
   }
@@ -284,7 +363,7 @@ export class Tablero {
 
   tomar(evento) {
     const casilla = evento.target.closest('.casilla')?.dataset.casilla;
-    if (!this.activo || !casilla || evento.button !== 0) return;
+    if (!this.activo || !casilla || evento.button !== 0 || evento.ctrlKey) return;
     if (this.elegida && this.elegida !== casilla && this.intentar(this.elegida, casilla)) return;
     if (!this.elegir(casilla)) return;
     const { nodo } = this.piezas.get(casilla);

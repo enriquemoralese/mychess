@@ -53,9 +53,10 @@ button:disabled { opacity: .5; cursor: default; }
 .casilla .columna { right: 4px; bottom: 4px; }
 .momento .fila, .momento .columna { display: none; }
 .ultima { box-shadow: inset 0 0 0 100px rgb(20 24 15 / .2); }
+.tono { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--clase) 62%, transparent); }
+.anotada { box-shadow: inset 0 0 0 100px rgb(214 84 58 / .78); }
 .elegida { box-shadow: inset 0 0 0 100px rgb(var(--guia-rgb) / .85); }
 .pista { box-shadow: inset 0 0 0 4px var(--trazo), inset 0 0 0 100px rgb(var(--guia-rgb) / .85); }
-.falla { box-shadow: inset 0 0 0 4px var(--trazo), inset 0 0 0 100px rgb(20 24 15 / .2); }
 .meta { box-shadow: inset 0 0 0 100px rgb(var(--guia-rgb) / .5); }
 .captura::after { content: ""; position: absolute; inset: 3%; border-radius: 50%; border: 5px solid rgb(20 24 15 / .55); }
 .destino::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: rgb(20 24 15 / .55); }
@@ -64,21 +65,31 @@ button:disabled { opacity: .5; cursor: default; }
 .pieza { z-index: 1; position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; transition: transform .42s cubic-bezier(.3, 0, .1, 1); }
 .pieza.capturada { z-index: 0; }
 .pieza.en-mano { transition: none; z-index: 5; scale: 1.08; }
-.dibujo { display: block; width: 100%; height: 100%; padding: 6%; overflow: visible; }
-.blanca .cuerpo { fill: #fff; stroke: #1b1715; }
-.negra .cuerpo { fill: #16120f; stroke: #f3eee8; }
-.cuerpo { stroke-width: 3; stroke-linejoin: round; paint-order: stroke; }
-.detalle { fill: none; stroke-width: 3; stroke-linecap: round; }
-.blanca .detalle { stroke: #1b1715; }
-.negra .detalle { stroke: #f3eee8; }
-.marca .cuerpo { stroke: none; } .marca .detalle { display: none; }
+.dibujo { display: block; width: 100%; height: 100%; padding: 4%; overflow: visible; }
+.recortes { position: absolute; }
+.dibujo { --borde: #403d3b; --sombra: rgb(60 55 50 / .22); --brillo: rgb(255 255 255 / .9); }
+.negra { --borde: #252321; --sombra: rgb(0 0 0 / .28); --brillo: rgb(255 255 255 / .3); }
+.cuerpo { fill: #fafaf9; fill-rule: evenodd; stroke: var(--borde); stroke-width: 6; stroke-linejoin: round; paint-order: stroke; }
+.negra .cuerpo { fill: #5b5856; }
+.sombra { fill: var(--sombra); } .brillo { fill: none; stroke: var(--brillo); stroke-width: 2.5; stroke-linecap: round; }
+.detalle { fill: none; stroke: var(--borde); stroke-width: 3; } .marca-pieza { fill: var(--borde); }
+.marca .cuerpo { stroke: none; } .marca .relieve, .marca .detalle { display: none; }
 .espectro { transition: none; filter: drop-shadow(0 0 8px rgb(var(--guia-rgb) / .9)); }
-.espectro .cuerpo { fill: var(--guia); stroke: var(--trazo); }
-.espectro .detalle { stroke: var(--trazo); }
+.espectro .cuerpo { fill: var(--guia); }
+.espectro .dibujo { --borde: var(--trazo); --brillo: rgb(255 255 255 / .45); }
 .en-fantasma .casilla.ultima { box-shadow: inset 0 0 0 100px rgb(var(--guia-rgb) / .85); }
-.flecha line { stroke-width: .15; stroke-linecap: round; }
-.flecha.propia { stroke: #fff; fill: #fff; } .flecha.ideal { stroke: var(--guia); fill: var(--guia); }
-.flecha path { stroke: none; } .flecha { filter: drop-shadow(0 0 .03px #14180f) drop-shadow(0 0 .03px #14180f) drop-shadow(0 0 .03px #14180f); }
+.flecha { color: #fff; opacity: .85; }
+.flecha path { fill: currentColor; } .flecha .cuerpo-flecha { fill: none; stroke: currentColor; stroke-width: .22; }
+.flecha.propia { opacity: 1; filter: drop-shadow(0 0 .03px #14180f) drop-shadow(0 0 .03px #14180f) drop-shadow(0 0 .03px #14180f); }
+.flecha.ideal { color: #a5dc3c; } .flecha.nota { color: #f3a23a; }
+.clase-gran { --clase: #6f97cf; } .clase-mejor, .clase-excelente { --clase: #86b84f; } .clase-buena { --clase: #8fae7c; }
+.clase-imprecision { --clase: #e3b23c; } .clase-omision { --clase: #ef7a68; } .clase-error { --clase: #f0924a; } .clase-grave { --clase: #e24a3b; }
+.lugar-insignia { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; }
+.lugar-insignia .insignia { position: absolute; top: -14%; right: -14%; width: 42%; height: 42%; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .45)); animation: aparecer .18s .3s both; }
+@keyframes aparecer { from { opacity: 0; scale: .5; } }
+.insignia { display: block; overflow: visible; }
+.insignia circle { fill: var(--clase); } .insignia text { fill: #fff; font: 800 15px/1 var(--texto); letter-spacing: -.5px; } .insignia .lleno { fill: #fff; }
+.insignia .linea { fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 .coronacion { position: absolute; inset: 30% 12%; display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; padding: 12px; background: #000; border: 1px solid var(--acento); border-radius: 8px; z-index: 6; }
 .coronacion .cancelar { grid-column: 1 / -1; color: var(--suave); }
 
@@ -166,13 +177,15 @@ td { white-space: nowrap; }
 .comentario { display: grid; gap: 12px; min-height: 230px; align-content: start; } .comentario h2 { font-size: 28px; }
 .mandos { display: flex; flex-wrap: wrap; gap: 8px; }
 .mandos button { border: 1px solid #57504c; border-radius: 6px; padding: 8px 14px; } .mandos button:hover { border-color: #fff; }
-.jugadas { counter-reset: turno; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 28px; width: 100%; max-height: 260px; overflow-y: auto; border-top: 1px solid var(--linea); padding-top: 12px; }
-.jugadas li { counter-increment: turno; display: grid; grid-template-columns: 32px 1fr 1fr; align-items: center; }
+.jugadas { counter-reset: turno; display: grid; gap: 2px; width: 100%; max-width: 420px; max-height: 330px; overflow-y: auto; border-top: 1px solid var(--linea); padding-top: 12px; }
+.jugadas li { counter-increment: turno; display: grid; grid-template-columns: 36px 1fr 1fr; gap: 0 8px; align-items: center; }
 .jugadas li::before { content: counter(turno) "."; color: var(--suave); font-size: 14px; font-variant-numeric: tabular-nums; }
-.jugada { text-align: left; padding: 4px 8px; border-radius: 4px; } .jugada:hover { background: var(--pista); }
-.jugada[aria-current] { background: #fff; color: #000; }
-.jugada.error::after, .jugada.grave::after { content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%; border: 1.5px solid currentColor; }
-.jugada.grave::after { background: currentColor; }
+.jugada { display: grid; grid-template-columns: 20px 20px 1fr; gap: 6px; align-items: center; text-align: left; font-weight: 600; padding: 4px 8px; border-radius: 4px; }
+.jugada[class*=clase-] { color: var(--clase); } .jugada .insignia { width: 20px; height: 20px; }
+.jugada .dibujo { height: 20px; padding: 0; } .jugada .cuerpo { stroke: currentColor; stroke-width: 6; } .jugada .blanca .cuerpo { fill: currentColor; stroke: none; } .jugada .negra .cuerpo { fill: var(--fondo); }
+.jugada .relieve, .jugada .detalle, .jugada .marca-pieza { display: none; }
+ .jugada:hover { background: var(--pista); }
+.jugada[aria-current] { background: #3a3532; }
 
 #aviso { position: fixed; left: 50%; bottom: 28px; translate: -50% 20px; opacity: 0; visibility: hidden; background: #fff; color: #000; padding: 12px 20px; border-radius: 6px; max-width: min(560px, 90vw); transition: opacity .2s, translate .2s, visibility .2s; z-index: 10; }
 #aviso.visible { opacity: 1; visibility: visible; translate: -50% 0; }

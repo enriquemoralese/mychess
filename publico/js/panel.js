@@ -91,7 +91,7 @@ function momento(usuario, datos, bueno) {
 
 function extremos(usuario, panel) {
   return [
-    panel.peores.length > 0 && seccion('What cost you most', 'White arrow: your move. Orange arrow: the best one.', h('div', { class: 'momentos' }, panel.peores.map((datos) => momento(usuario, datos, false)))),
+    panel.peores.length > 0 && seccion('What cost you most', 'White arrow: your move. Green arrow: the best one.', h('div', { class: 'momentos' }, panel.peores.map((datos) => momento(usuario, datos, false)))),
     panel.mejores.length > 0 && seccion('Your best moves', 'You found them when almost everything else failed.', h('div', { class: 'momentos' }, panel.mejores.map((datos) => momento(usuario, datos, true)))),
   ];
 }

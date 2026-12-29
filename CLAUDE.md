@@ -17,4 +17,5 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Consultas a Chess.com en serie | `pruebas/chesscom.test.js` |
 | Ningún texto visible en español | `pruebas/idioma.test.js` |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
-| Naranja coral en el tablero significa «la jugada que convenía»; blanco, «la tuya». Piezas, sonidos y símbolos propios. El tablero verde y crema lo eligió Enrique y se parece al de Chess.com: revisarlo antes de publicar | Aprobación visual |
+| Toda jugada tiene calificación con insignia, y la portada solo usa partidas legales evaluadas por el motor | `pruebas/calificaciones.test.js` |
+| Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas, sonidos y símbolos propios. El tablero verde y crema lo eligió Enrique y se parece al de Chess.com: revisarlo antes de publicar | Aprobación visual |

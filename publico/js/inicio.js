@@ -1,13 +1,10 @@
-import { api, avisar, enlace, h, pausa } from './dom.js';
+import { api, avisar, enlace, h } from './dom.js';
+import { animarInicio } from './portada.js';
 import { Tablero } from './tablero.js';
 
-const DEMO = {
-  fen: 'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4',
-  uci: 'f3f7',
-};
-
 export async function verInicio(vista, { ir }) {
-  const tablero = new Tablero({ etiqueta: 'Scholar\'s mate' });
+  const tablero = new Tablero({ etiqueta: 'Famous games, move by move' });
+  const pie = h('p', { class: 'pie-tablero' });
   const error = h('p', { class: 'error', role: 'alert' });
   const entrada = h('input', { id: 'usuario', name: 'usuario', required: true, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'your username', pattern: '[A-Za-z0-9_\\-]{2,30}', title: '2 to 30 letters, numbers, hyphens or underscores' });
   const limite = h('select', { id: 'limite', name: 'limite' }, [15, 30, 60, 100].map((n) => h('option', { value: n, selected: n === 30 }, `${n} games`)));
@@ -41,9 +38,8 @@ export async function verInicio(vista, { ir }) {
       h('h1', {}, 'Rook'),
       h('p', { class: 'lema' }, 'Stop losing the same way.'),
       formulario, recientes),
-    h('div', { class: 'inicio-tablero' }, tablero.nodo)));
-  tablero.poner(DEMO.fen);
-  pausa(500).then(() => tablero.nodo.isConnected && tablero.fantasma(DEMO.uci));
+    h('div', { class: 'inicio-tablero' }, tablero.nodo, pie)));
+  animarInicio(tablero, pie);
   entrada.focus();
   const usuarios = await api('usuarios').catch((fallo) => (avisar(fallo.message), []));
   if (usuarios.length) recientes.append(h('span', { class: 'tenue' }, 'Back to'), ...usuarios.map((usuario) => enlace(`/panel/${usuario}`, {}, usuario)));

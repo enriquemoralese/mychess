@@ -21,7 +21,8 @@ test('encuentra mate en uno y reconoce posiciones terminadas', async () => {
 });
 
 test('juzga la jugada del alumno', async () => {
-  assert.equal((await juzgar(MATE, 'a1a8', motor)).aceptada, true);
+  const { aceptada, clase } = await juzgar(MATE, 'a1a8', motor);
+  assert.deepEqual([aceptada, clase], [true, 'mejor']);
   assert.equal((await juzgar('4k3/8/8/3q4/8/8/3Q4/4K3 w - - 0 1', 'e1f1', motor)).aceptada, false);
 });
 

@@ -1,23 +1,69 @@
 import { h } from './dom.js';
 
-const BASE = 'M22 80h56a4 4 0 0 1 4 4v7H18v-7a4 4 0 0 1 4-4z';
+const BASE = {
+  d: 'M28 78h44c5.500 0 8 3.500 8 9v7H20v-7c0-5.500 2.500-9 8-9z',
+  sombra: 'M18 88.500h64V96H18z',
+  brillo: 'M27 81.500h46',
+};
 
 const FORMAS = {
-  p: ['M50 20a14 14 0 0 1 9 24.700h5v7h-7c1 11 5 20 12 28.300H31c7-8.300 11-17.300 12-28.300h-7v-7h5A14 14 0 0 1 50 20z', BASE],
-  r: ['M25 15h12v9h7v-9h12v9h7v-9h12v23l-9 8 4 34H30l4-34-9-8z', BASE],
-  n: ['M31 80c-1-17 13-22 16-34-6 5-12 8-18 10-6 2-12-4-9-10l17-22c0-5 2-10 6-14l7 9c20 1 28 25 26 61z', BASE],
-  b: ['M50 9a6 6 0 0 1 3.500 10.900C64 27 69 36 67 45c-1 5-4 8-8 11h5v7h-6c1 7 4 12 9 17H33c5-5 8-10 9-17h-6v-7h5c-4-3-7-6-8-11-2-9 3-18 13.500-25.100A6 6 0 0 1 50 9z', BASE],
-  q: ['M14 24a5.500 5.500 0 1 1 7.500 5.100L32 47l1.500-23.600a5.500 5.500 0 1 1 6.500.2L50 44l10-20.400a5.500 5.500 0 1 1 6.500-.2L68 47l10.500-17.900A5.500 5.500 0 1 1 84 30l-13 32 3 18H26l3-18-13-32a5.500 5.500 0 0 1-2-6z', BASE],
-  k: ['M46 7h8v7h7v8h-7v9c5-7 24-8 28 5 3 11-7 18-12 27l3 17H27l3-17c-5-9-15-16-12-27 4-13 23-12 28-5v-9h-7v-8h7z', BASE],
-};
-const DETALLES = {
-  p: '', r: 'M34 46h32M32 70h36', n: 'M45 32.500l3 2M56 37c8 9 10 20 9 34', b: 'M50 28v13M43.500 34.500h13M42 63h16', q: 'M29 62h42M27 71h46', k: 'M30 63h40M28 71h44M50 38v17',
+  p: [{
+    d: 'M50 19a14 14 0 0 1 9 24.700c2.500 2 5 4 7.500 6V55H59c1 11 6 17 12 21 5 3.500 6 9 6 18H23c0-9 1-14.500 6-18 6-4 11-10 12-21h-7.500v-5.300c2.500-2 5-4 7.500-6A14 14 0 0 1 50 19z',
+    sombra: 'M57 16c5 13 0 23-13 29.500 7 2 14 3 24 2.500V16zM40 55h22c2 10 6 15 13 21l4 18c-6-14-24-20-39-39z',
+    brillo: 'M40 32c0-4 2-7 5.500-8.500M28 88c.5-5 2-7.500 5-9.500',
+  }],
+  r: [{
+    d: 'M24 19.500 36 17l1.500 10.500H44V16h12v11.500h6.500L64 17l12 2.500-2.500 19.500c-.5 3-2 4.500-5 5L71 78H29l2.500-34c-3-.5-4.500-2-5-5z',
+    sombra: 'M66 14c1 14-1 23-8 30 5 11 6 22 4 34h20V14z',
+    brillo: 'M29.500 24.500 31 37M36 50l-1.500 20',
+    detalle: 'M31.500 44h37',
+  }, BASE],
+  n: [{
+    d: 'M33 78c1-15 17-18 19-33-5 6-11 8-17 10-5 2-6 6.500-11 5.500-6-1-9.500-5.500-8-10C17.500 46 22 43 25 37c3-6 4-10 10-15l5.500-12.500L51 18c21 1 30 19 30 36 0 9-2 17-5 24z',
+    sombra: 'M60 17c15 13 14 42-2 61h28V17zM52 45c1 5-1 10-4 13 7-3 10-9 8-17z',
+    brillo: 'M29 37c2-5 4-8 8-11M22 49l4-4',
+    marca: 'M35 35.500c1.500-3.500 5-4.500 8-3-.5 3.500-4.500 5-8 3z',
+  }, BASE],
+  b: [{
+    d: 'M46 19.500C34 29 27 41 27 55c0 9 4 17 10 23h26c6-6 10-14 10-23 0-9-3-17-9-24-5 7-8 13-8 21v6h-8v-7c0-12 4-20 10-28-1-1.500-2.500-2.800-4-3.500A7 7 0 1 0 46 19.500z',
+    sombra: 'M64 28c5 20-2 38-20 50h34V28zM54 4c2 8-4 14-7 22l12-3V4z',
+    brillo: 'M33 53c0-9 3-16 8-22',
+  }, BASE],
+  q: [{
+    d: 'M31 78 16 38l5-3 16 16 1-28h5l7 22 7-22h5l1 28 16-16 5 3-15 40z',
+    sombra: 'M80 30c-5 22-17 36-36 48h36z',
+    brillo: 'M36 71 28 51',
+  }, ...[[15, 32], [39, 18], [61, 18], [85, 32]].map(([x, y]) => ({
+    d: `M${x} ${y - 7}a7 7 0 1 1 0 14 7 7 0 0 1 0-14z`,
+    sombra: `M${x + 2} ${y - 8}c3 6 1 11-6 14h12v-14z`,
+  })), BASE],
+  k: [{
+    d: 'M45 6h10v8h8v9h-8v14H45V23h-8v-9h8z',
+    sombra: 'M51 4h14v36H51z',
+  }, {
+    d: 'M50 37c6-6 14-9 22-8 11 1 18 9 17 20-1 12-11 18-17 29H28c-6-11-16-17-17-29-1-11 6-19 17-20 8-1 16 2 22 8zM43 47c-4-5-11-7-16-5-5 2.500-4 8 0 12 4 5 8 7 11 12h5zM57 47c4-5 11-7 16-5 5 2.500 4 8 0 12-4 5-8 7-11 12h-5z',
+    sombra: 'M82 28c2 18-8 32-32 50h44V28z',
+    brillo: 'M17 48c0-6 3-11 9-13',
+  }, BASE],
 };
 
+const idDe = (tipo, i) => `forma-${tipo}-${i}`;
+
+function prepararRecortes() {
+  if (document.getElementById(idDe('p', 0))) return;
+  document.body.append(h('svg', { width: 0, height: 0, class: 'recortes', 'aria-hidden': 'true' },
+    Object.entries(FORMAS).flatMap(([tipo, partes]) => partes.map(({ d }, i) => h('clipPath', { id: idDe(tipo, i) }, h('path', { d, 'clip-rule': 'evenodd' }))))));
+}
+
 export function pieza(color, tipo) {
+  prepararRecortes();
   return h('svg', { viewBox: '0 0 100 100', class: `dibujo ${color === 'w' ? 'blanca' : 'negra'}`, 'aria-hidden': 'true' },
-    FORMAS[tipo].map((d) => h('path', { d, class: 'cuerpo' })),
-    h('path', { d: DETALLES[tipo], class: 'detalle' }));
+    FORMAS[tipo].map(({ d, sombra, brillo, detalle, marca }, i) => [
+      h('path', { d, class: 'cuerpo' }),
+      h('g', { class: 'relieve', 'clip-path': `url(#${idDe(tipo, i)})` }, h('path', { d: sombra, class: 'sombra' }), brillo && h('path', { d: brillo, class: 'brillo' })),
+      detalle && h('path', { d: detalle, class: 'detalle' }),
+      marca && h('path', { d: marca, class: 'marca-pieza' }),
+    ]));
 }
 
 export const leerFen = (fen) => {

@@ -1,17 +1,25 @@
-import { api, enlace, fecha, h } from './dom.js';
+import { Chess } from '/chess.js';
+import { alFlechear, api, enlace, fecha, h } from './dom.js';
 import { lineaVentaja } from './graficas.js';
+import { CLASES, FALLAS, insignia } from './insignias.js';
+import { pieza } from './piezas.js';
 import { Tablero } from './tablero.js';
 import { callar, decir } from './voz.js';
 
-const MARCAS = { grave: 'blunder', error: 'mistake', imprecision: 'inaccuracy' };
+const EN_LISTA = new Set([...FALLAS, 'gran', 'mejor']);
 const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
 const RESULTADOS = { 1: 'You won', 0.5: 'You drew', 0: 'You lost' };
+
+function notacion({ san, color }) {
+  const letra = /^[KQRBN]/.exec(san)?.[0];
+  return [letra ? pieza(color, letra.toLowerCase()) : h('span'), h('span', { 'aria-hidden': 'true' }, letra ? san.slice(1) : san)];
+}
 
 export async function verPartida(vista, { partes: [usuario, id], consulta, alSalir }) {
   const partida = await api(`partida/${usuario}/${id}`);
   const errores = new Map(partida.errores.map((error) => [error.n, error]));
   const aciertos = new Map(partida.aciertos.map((acierto) => [acierto.n, acierto]));
-  const tablero = new Tablero({ orientacion: partida.color, etiqueta: `Game against ${partida.rival}` });
+  const tablero = new Tablero({ orientacion: partida.color, anotable: true, etiqueta: `Game against ${partida.rival}` });
   const panel = h('div', { class: 'comentario', 'aria-live': 'polite' });
   const botones = new Map();
   let actual = -1;
@@ -24,6 +32,10 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     actual = Math.min(partida.jugadas.length - 1, Math.max(-1, n));
     const jugada = partida.jugadas[actual];
     tablero.poner(jugada?.fen ?? partida.inicio, jugada?.uci);
+    if (jugada) {
+      tablero.calificar(jugada.uci, jugada.clase);
+      if (FALLAS.has(jugada.clase) && jugada.mejorUci) tablero.flecha(jugada.mejorUci, 'ideal');
+    }
     ventaja.mover(actual);
     for (const [numero, boton] of botones) boton.toggleAttribute('aria-current', numero === actual);
     const lista = botones.get(actual)?.closest('ol');
@@ -32,14 +44,20 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
   };
   const ventaja = lineaVentaja(partida, ir);
 
+  const mejorDe = ({ n, clase, mejorUci }) => {
+    if (!FALLAS.has(clase) || !mejorUci) return '';
+    const { san } = new Chess(partida.jugadas[n - 1]?.fen ?? partida.inicio).move({ from: mejorUci.slice(0, 2), to: mejorUci.slice(2, 4), promotion: mejorUci[4] });
+    return ` The best move was ${san}.`;
+  };
+
   function comentar(jugada) {
     const error = errores.get(actual);
     const acierto = aciertos.get(actual);
     if (error) {
-      panel.replaceChildren(h('h2', {}, `${error.san} was a ${jugada.clase === 'grave' ? 'blunder' : 'mistake'}`), h('p', {}, error.falla), h('p', {}, error.correccion), h('p', { class: 'tenue' }, error.impacto),
+      panel.replaceChildren(h('h2', {}, `${error.san} was ${CLASES[jugada.clase].nombre}`), h('p', {}, error.falla), h('p', {}, error.correccion), h('p', { class: 'tenue' }, error.impacto),
         h('div', { class: 'acciones' },
           h('button', { type: 'button', class: 'principal', onclick: () => tablero.reproducir(error.antes, error.ideal.slice(0, 5), { fantasma: true, ritmo: 1100 }) }, 'Show the best move'),
-          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { ritmo: 1100 }) }, 'Show mine'),
+          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { ritmo: 1100, alPaso: (i, { uci }) => i === 0 && tablero.calificar(uci, jugada.clase) }) }, 'Show mine'),
           h('button', { type: 'button', class: 'texto', onclick: () => decir(`${error.falla} ${error.correccion}`) }, 'Listen')));
       return;
     }
@@ -48,8 +66,8 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
       return;
     }
     panel.replaceChildren(jugada
-      ? h('p', {}, `${jugada.san}, ${jugada.color === partida.color ? 'your move' : `played by ${partida.rival}`}${MARCAS[jugada.clase] ? `: ${MARCAS[jugada.clase]}` : ''}.`)
-      : h('p', {}, partida.errores.length ? 'Use the arrow keys or jump straight to a mistake.' : 'Clean game: Rook found no mistakes of yours.'));
+      ? h('p', {}, `${jugada.san}, ${jugada.color === partida.color ? 'your move' : `played by ${partida.rival}`}: ${CLASES[jugada.clase].nombre}.${mejorDe(jugada)}`)
+      : h('p', {}, partida.errores.length ? 'Use the arrow keys to move through the game. Right-click to mark a square, or drag to draw an arrow.' : 'Clean game: Rook found no mistakes of yours.'));
   }
 
   const saltar = (sentido) => {
@@ -59,7 +77,8 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
 
   const pares = [];
   for (const jugada of partida.jugadas) {
-    const boton = h('button', { type: 'button', class: `jugada ${jugada.color === partida.color ? jugada.clase : ''}`, onclick: () => ir(jugada.n) }, jugada.san, errores.has(jugada.n) && h('span', { class: 'oculto' }, ' mistake'));
+    const boton = h('button', { type: 'button', class: `jugada ${EN_LISTA.has(jugada.clase) ? `clase-${jugada.clase}` : ''}`, 'aria-label': `${jugada.san}, ${CLASES[jugada.clase].nombre}`, onclick: () => ir(jugada.n) },
+      EN_LISTA.has(jugada.clase) ? insignia(jugada.clase) : h('span'), notacion(jugada));
     botones.set(jugada.n, boton);
     if (jugada.color === 'w' || !pares.length) pares.push([]);
     pares.at(-1).push(boton);
@@ -79,15 +98,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
         errores.size > 0 && h('button', { type: 'button', onclick: () => saltar(1) }, 'Next mistake')),
       h('ol', { class: 'jugadas' }, pares.map((par) => h('li', {}, par))))));
 
-  const teclas = (evento) => {
-    if (evento.target.matches('input, select, textarea')) return;
-    if (evento.key === 'ArrowLeft') ir(actual - 1);
-    else if (evento.key === 'ArrowRight') ir(actual + 1);
-    else return;
-    evento.preventDefault();
-  };
-  document.addEventListener('keydown', teclas);
-  alSalir(() => document.removeEventListener('keydown', teclas));
+  alSalir(alFlechear((sentido) => ir(actual + sentido)));
   const pedida = Number(consulta.get('n') ?? -1);
   ir(Number.isInteger(pedida) ? pedida : -1);
 }

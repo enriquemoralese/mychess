@@ -1,5 +1,5 @@
 const SVG = 'http://www.w3.org/2000/svg';
-const DE_SVG = new Set(['svg', 'path', 'circle', 'line', 'g', 'rect', 'text', 'polyline', 'title']);
+const DE_SVG = new Set(['svg', 'path', 'circle', 'line', 'g', 'rect', 'text', 'polyline', 'title', 'clipPath']);
 
 export function h(etiqueta, atributos = {}, ...hijos) {
   const nodo = DE_SVG.has(etiqueta) ? document.createElementNS(SVG, etiqueta) : document.createElement(etiqueta);
@@ -20,6 +20,17 @@ export const fecha = (milisegundos) => (milisegundos ? formatoFecha.format(milis
 export const plural = (cantidad, uno, varios) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+export function alFlechear(mover) {
+  const teclas = (evento) => {
+    const sentido = { ArrowLeft: -1, ArrowRight: 1 }[evento.key];
+    if (!sentido || evento.metaKey || evento.ctrlKey || evento.altKey || evento.target.closest?.('input, select, textarea, .lienzo')) return;
+    evento.preventDefault();
+    mover(sentido);
+  };
+  document.addEventListener('keydown', teclas);
+  return () => document.removeEventListener('keydown', teclas);
+}
 
 let ocultar;
 export function avisar(mensaje) {
