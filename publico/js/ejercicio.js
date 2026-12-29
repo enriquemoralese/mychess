@@ -29,12 +29,12 @@ export async function verRepaso(vista, { partes: [usuario], alSalir }) {
   });
 }
 
-const preparar = (fen) => api('preparar', { fen }).catch(() => {});
+const preparar = (fen, esperar) => api('preparar', { fen, esperar }).catch(() => {});
 
 async function adelantar(vista, ejercicios) {
   for (const { antes } of ejercicios) {
     if (!vista.isConnected) return;
-    await preparar(antes);
+    await preparar(antes, true);
   }
 }
 
@@ -72,7 +72,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
   const castigo = { fen: ejercicio.antes, pasos: ejercicio.castigo.slice(0, 6) };
   const ideal = { fen: ejercicio.antes, pasos: ejercicio.ideal.slice(0, 5) };
   let recorrido = previa;
-  preparar(ejercicio.antes);
+  preparar(ejercicio.antes, false);
   const tablero = new Tablero({ orientacion: ejercicio.color, alJugar: (jugada) => responder(jugada), etiqueta: 'Exercise board' });
   const mensaje = h('p', { class: 'mensaje', role: 'status', 'aria-live': 'polite' });
   const detalle = h('div', { class: 'detalle-leccion' });
@@ -149,7 +149,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     let aceptada = false;
     let clase = ejercicio.clase;
     if (uci !== ejercicio.uci) {
-      const espera = setTimeout(() => { mensaje.textContent = 'Let me check that move.'; }, 200);
+      const espera = setTimeout(() => { if (!resuelto) mensaje.textContent = 'Let me check that move.'; }, 200);
       pista.disabled = true;
       juzgando = true;
       try {
