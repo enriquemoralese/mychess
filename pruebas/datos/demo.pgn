@@ -1,0 +1,51 @@
+[Event "Demo"]
+[White "rival_uno"]
+[Black "demo"]
+[Result "1-0"]
+[UTCDate "2026.12.01"]
+[UTCTime "18:00:00"]
+[WhiteElo "1240"]
+[BlackElo "1205"]
+[TimeControl "300"]
+[Opening "Philidor Defense"]
+
+1. e4 {[%clk 0:04:58]} e5 {[%clk 0:04:57]} 2. Nf3 {[%clk 0:04:55]} d6 {[%clk 0:04:53]} 3. d4 {[%clk 0:04:50]} Bg4 {[%clk 0:04:40]} 4. dxe5 {[%clk 0:04:44]} Bxf3 {[%clk 0:04:30]} 5. Qxf3 {[%clk 0:04:40]} dxe5 {[%clk 0:04:21]} 6. Bc4 {[%clk 0:04:33]} Nf6 {[%clk 0:04:01]} 7. Qb3 {[%clk 0:04:20]} Qe7 {[%clk 0:03:15]} 8. Nc3 {[%clk 0:04:05]} c6 {[%clk 0:02:40]} 9. Bg5 {[%clk 0:03:51]} b5 {[%clk 0:02:38]} 10. Nxb5 {[%clk 0:03:20]} cxb5 {[%clk 0:02:30]} 11. Bxb5+ {[%clk 0:03:14]} Nbd7 {[%clk 0:01:50]} 12. O-O-O {[%clk 0:03:02]} Rd8 {[%clk 0:01:05]} 13. Rxd7 {[%clk 0:02:44]} Rxd7 {[%clk 0:00:48]} 14. Rd1 {[%clk 0:02:39]} Qe6 {[%clk 0:00:21]} 15. Bxd7+ {[%clk 0:02:20]} Nxd7 {[%clk 0:00:18]} 16. Qb8+ {[%clk 0:02:01]} Nxb8 {[%clk 0:00:16]} 17. Rd8# {[%clk 0:01:58]} 1-0
+
+[Event "Demo"]
+[White "demo"]
+[Black "rival_dos"]
+[Result "1-0"]
+[UTCDate "2026.12.03"]
+[UTCTime "18:00:00"]
+[WhiteElo "1213"]
+[BlackElo "1190"]
+[TimeControl "300"]
+[Opening "Philidor Defense"]
+
+1. e4 e5 2. Nf3 d6 3. Bc4 Bg4 4. Nc3 g6 5. Nxe5 Bxd1 6. Bxf7+ Ke7 7. Nd5# 1-0
+
+[Event "Demo"]
+[White "rival_tres"]
+[Black "demo"]
+[Result "1-0"]
+[UTCDate "2026.12.05"]
+[UTCTime "18:00:00"]
+[WhiteElo "1260"]
+[BlackElo "1206"]
+[TimeControl "300"]
+[Opening "Caro Kann Defense"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Nf6 5. Qd3 e5 6. dxe5 Qa5+ 7. Bd2 Qxe5 8. O-O-O Nxe4 9. Qd8+ Kxd8 10. Bg5+ Kc7 11. Bd8# 1-0
+
+[Event "Demo"]
+[White "demo"]
+[Black "rival_cuatro"]
+[Result "0-1"]
+[UTCDate "2026.12.07"]
+[UTCTime "18:00:00"]
+[WhiteElo "1198"]
+[BlackElo "1221"]
+[TimeControl "300"]
+[Opening "Italian Game"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1

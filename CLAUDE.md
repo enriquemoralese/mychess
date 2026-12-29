@@ -1,0 +1,18 @@
+# Rook
+
+Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfaz en `publico/` con módulos nativos y sin compilación.
+
+- `chesscom.js` descarga en serie y con cliente identificado. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
+- `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `repaso.js` espacia los ejercicios.
+- `datos/<usuario>/crudo` guarda la evaluación del motor y `partidas` el análisis derivado. Al cambiar temas, umbrales o textos, sube `VERSION` en `analisis.js`: se reconstruye en la siguiente búsqueda de partidas sin volver a evaluar.
+- Probabilidad de ganar y precisión usan las fórmulas públicas de Lichess. La precisión sale más alta que la de Chess.com.
+
+## Reglas y quién las hace cumplir
+
+| Regla | Quién la hace cumplir |
+|---|---|
+| Las explicaciones solo afirman hechos comprobables en el tablero o en la línea del motor | `pruebas/explicar.test.js` |
+| Solo acceso local y sin salir de `publico/` | `pruebas/servidor.test.js` |
+| Consultas a Chess.com en serie | `pruebas/chesscom.test.js` |
+| Lint en cero | `pruebas/calidad.test.js` y el candado |
+| Coral significa «la jugada que convenía»; blanco, «la tuya». Sin piezas, colores ni símbolos de Chess.com | Aprobación visual |

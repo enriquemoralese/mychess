@@ -1,0 +1,24 @@
+{
+  "name": "rook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node servidor.js",
+    "test": "node --test 'pruebas/*.test.js'",
+    "lint": "biome lint .",
+    "vista": "node scripts/vista.js",
+    "sembrar": "node scripts/sembrar.js"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "stockfish": "^19.0.2"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12"
+  }
+}

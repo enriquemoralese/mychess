@@ -1,0 +1,11 @@
+[lint]
+js = "npx --yes @biomejs/biome@2 lint ."
+
+[verificacion]
+excluir = [".claude/hooks/calidad/**"]
+sensibles = []
+
+[visual]
+servidor = "node {repo}/scripts/vista.js"
+pantallas = ["/", "/panel/demo", "/leccion/demo/tactica_recibida", "/repaso/demo", "/partida/demo/0ca0726900dbfe0d"]
+archivos = ["publico/**"]

@@ -1,0 +1,166 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname, join, normalize, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Chess } from 'chess.js';
+import { Almacen } from './lib/almacen.js';
+import { juzgar } from './lib/analisis.js';
+import { usuarioValido } from './lib/chesscom.js';
+import { Entrenador } from './lib/entrenador.js';
+import { GrupoDeMotores } from './lib/motor.js';
+import { moverUci } from './lib/notacion.js';
+import { armarLeccion, conPreludio, resumir } from './lib/panel.js';
+import { pendientes, programar } from './lib/repaso.js';
+
+const AQUI = fileURLToPath(new URL('.', import.meta.url));
+const PUBLICO = join(AQUI, 'publico');
+const CHESSJS = join(AQUI, 'node_modules/chess.js/dist/esm/chess.js');
+const TIPOS = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml' };
+const CUERPO_MAXIMO = 6_000_000;
+const CABECERAS = {
+  'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-cache',
+};
+
+class ErrorHttp extends Error {
+  constructor(estado, mensaje) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
+const esLocal = (anfitrion) => /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(anfitrion ?? '');
+
+async function leerCuerpo(peticion) {
+  if (!peticion.headers['content-type']?.startsWith('application/json')) throw new ErrorHttp(415, 'Se espera JSON');
+  const partes = [];
+  let tamano = 0;
+  for await (const parte of peticion) {
+    tamano += parte.length;
+    if (tamano > CUERPO_MAXIMO) throw new ErrorHttp(413, 'El archivo pesa demasiado');
+    partes.push(parte);
+  }
+  try {
+    return JSON.parse(Buffer.concat(partes).toString('utf8')) ?? {};
+  } catch {
+    throw new ErrorHttp(400, 'JSON inválido');
+  }
+}
+
+function exigirUsuario(usuario) {
+  if (typeof usuario !== 'string' || !usuarioValido(usuario)) throw new ErrorHttp(400, 'Escribe un usuario válido de Chess.com');
+  return usuario.toLowerCase();
+}
+
+export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fetch, reloj = Date.now }) {
+  const almacen = new Almacen(datos);
+  const entrenador = new Entrenador({ almacen, motor, buscar });
+
+  const rutas = {
+    'GET usuarios': async () => almacen.usuarios(),
+    'POST analizar': async (_, cuerpo) => {
+      const usuario = exigirUsuario(cuerpo.usuario);
+      const limite = Math.min(100, Math.max(5, Number(cuerpo.limite) || 30));
+      const pgn = typeof cuerpo.pgn === 'string' && cuerpo.pgn.trim() ? cuerpo.pgn : null;
+      if (pgn && ['descargando', 'analizando'].includes(entrenador.estado(usuario).etapa)) throw new ErrorHttp(409, 'Ya hay un análisis en curso. Importa el archivo cuando termine.');
+      entrenador.iniciar(usuario, { limite, pgn });
+      return entrenador.estado(usuario);
+    },
+    'GET estado': async ([usuario]) => entrenador.estado(exigirUsuario(usuario)),
+    'GET panel': async ([nombre]) => {
+      const usuario = exigirUsuario(nombre);
+      return resumir(usuario, await almacen.analisis(usuario), await almacen.fichas(usuario), reloj());
+    },
+    'GET partida': async ([nombre, id]) => {
+      const usuario = exigirUsuario(nombre);
+      const partida = /^[a-f0-9]{16}$/.test(id ?? '') ? await almacen.partida(usuario, id) : null;
+      if (!partida) throw new ErrorHttp(404, 'No encontré esa partida');
+      return partida;
+    },
+    'GET leccion': async ([nombre, tema]) => {
+      const usuario = exigirUsuario(nombre);
+      const analisis = await almacen.analisis(usuario);
+      const leccion = armarLeccion(analisis, await almacen.fichas(usuario), tema);
+      if (!leccion?.ejercicios.length) throw new ErrorHttp(404, 'Todavía no hay errores de ese tipo para entrenar');
+      return { ...leccion, ejercicios: conPreludio(leccion.ejercicios, analisis) };
+    },
+    'GET repaso': async ([nombre]) => {
+      const usuario = exigirUsuario(nombre);
+      const analisis = await almacen.analisis(usuario);
+      const lista = pendientes(analisis.flatMap(({ errores }) => errores), await almacen.fichas(usuario), reloj());
+      return { ejercicios: conPreludio(lista, analisis) };
+    },
+    'POST repaso': async ([nombre], cuerpo) => {
+      const usuario = exigirUsuario(nombre);
+      const [, partidaId] = /^([a-f0-9]{16})-\d+$/.exec(cuerpo.id ?? '') ?? [];
+      const partida = partidaId ? await almacen.partida(usuario, partidaId) : null;
+      if (!partida?.errores.some(({ id }) => id === cuerpo.id) || typeof cuerpo.acierto !== 'boolean') throw new ErrorHttp(400, 'Ejercicio inválido');
+      const fichas = await almacen.actualizarFichas(usuario, (previas) => ({ ...previas, [cuerpo.id]: programar(previas[cuerpo.id], cuerpo.acierto, reloj()) }));
+      return fichas[cuerpo.id];
+    },
+    'POST juzgar': async (_, { fen, uci }) => {
+      if (typeof fen !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Jugada inválida');
+      let tablero;
+      try {
+        tablero = new Chess(fen);
+      } catch {
+        throw new ErrorHttp(400, 'Posición inválida');
+      }
+      if (!moverUci(tablero, uci)) throw new ErrorHttp(400, 'Jugada ilegal');
+      return juzgar(fen, uci, motor);
+    },
+  };
+
+  async function responderApi(peticion, respuesta, ruta) {
+    const [accion, ...argumentos] = ruta.split('/').map(decodeURIComponent);
+    const manejar = rutas[`${peticion.method} ${accion}`];
+    if (!manejar) throw new ErrorHttp(404, 'Ruta desconocida');
+    const cuerpo = peticion.method === 'POST' ? await leerCuerpo(peticion) : null;
+    const resultado = await manejar(argumentos, cuerpo);
+    respuesta.writeHead(200, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
+    respuesta.end(JSON.stringify(resultado));
+  }
+
+  async function responderArchivo(respuesta, ruta) {
+    let archivo = ruta === '/chess.js' ? CHESSJS : normalize(join(PUBLICO, decodeURIComponent(ruta)));
+    if (archivo !== CHESSJS && !archivo.startsWith(PUBLICO + sep) && archivo !== PUBLICO) throw new ErrorHttp(404, 'No existe');
+    if (!extname(archivo)) archivo = join(PUBLICO, 'index.html');
+    const contenido = await readFile(archivo).catch(() => {
+      throw new ErrorHttp(404, 'No existe');
+    });
+    respuesta.writeHead(200, { ...CABECERAS, 'Content-Type': `${TIPOS[extname(archivo)] ?? 'application/octet-stream'}; charset=utf-8` });
+    respuesta.end(contenido);
+  }
+
+  const servidor = createServer(async (peticion, respuesta) => {
+    try {
+      if (!esLocal(peticion.headers.host)) throw new ErrorHttp(403, 'Solo acceso local');
+      const { pathname } = new URL(peticion.url, 'http://localhost');
+      if (pathname.startsWith('/api/')) await responderApi(peticion, respuesta, pathname.slice(5));
+      else await responderArchivo(respuesta, pathname);
+    } catch (error) {
+      const estado = error instanceof URIError ? 400 : (error.estado ?? 500);
+      if (estado === 500) console.error(error);
+      respuesta.writeHead(estado, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
+      respuesta.end(JSON.stringify({ error: estado === 500 ? 'Error interno' : error.message }));
+    }
+  });
+  servidor.on('close', () => motor.cerrar());
+  return Object.assign(servidor, { entrenador, almacen });
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const puerto = Number(process.env.PUERTO) || 4321;
+  const servidor = crearServidor({ datos: process.env.ROOK_DATOS ?? join(AQUI, 'datos') });
+  servidor.listen(puerto, '127.0.0.1', () => console.log(`Rook está en http://localhost:${puerto}`));
+  for (const senal of ['SIGINT', 'SIGTERM']) {
+    process.on(senal, () => {
+      servidor.close();
+      servidor.closeAllConnections();
+      servidor.entrenador.motor.cerrar();
+      process.exit(0);
+    });
+  }
+}
