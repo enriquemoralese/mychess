@@ -5,7 +5,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 - `chesscom.js` descarga en serie y con cliente identificado. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
 - `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `repaso.js` espacia los ejercicios.
 - `datos/<usuario>/crudo` guarda la evaluación del motor y `partidas` el análisis derivado. Al cambiar temas, umbrales o textos, sube `VERSION` en `analisis.js`: se reconstruye al arrancar el servidor, sin volver a evaluar.
-- La app está en inglés (interfaz, explicaciones, notación y voz); el código, las pruebas y estos documentos, en español.
+- La app está en inglés (interfaz, explicaciones y notación); el código, las pruebas y estos documentos, en español.
 - Probabilidad de ganar y precisión usan las fórmulas públicas de Lichess. La precisión sale más alta que la de Chess.com.
 
 ## Reglas y quién las hace cumplir
@@ -18,4 +18,4 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Ningún texto visible en español | `pruebas/idioma.test.js` |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
 | Toda jugada tiene calificación con insignia, y la portada solo usa partidas legales evaluadas por el motor | `pruebas/calificaciones.test.js` |
-| Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas, sonidos y símbolos propios. El tablero verde y crema lo eligió Enrique y se parece al de Chess.com: revisarlo antes de publicar | Aprobación visual |
+| Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas y símbolos propios. El tablero verde y crema lo eligió Enrique; sin arte copiado de Chess.com | Aprobación visual |

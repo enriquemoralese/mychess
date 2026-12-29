@@ -166,8 +166,6 @@ td { white-space: nowrap; }
 .revision { grid-template-columns: minmax(0, min(600px, calc(100vh - 290px))) minmax(320px, 1fr); }
 .maestro { display: grid; gap: 22px; justify-items: start; }
 .maestro h1 { font-size: 44px; line-height: 1.08; }
-.maestro-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; width: 100%; }
-.maestro-cabeza .texto { white-space: nowrap; }
 .pasos { display: flex; gap: 6px; width: 100%; }
 .pasos span { flex: 1; height: 3px; background: var(--pista); } .pasos .hecho { background: #fff; } .pasos .actual { background: var(--acento); }
 .mensaje { font: 500 26px/1.35 var(--titulo); min-height: 4.05em; }

@@ -4,7 +4,6 @@ import { verInicio } from './inicio.js';
 import { verPanel } from './panel.js';
 import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
-import { callar } from './voz.js';
 
 const PANTALLAS = { '': verInicio, panel: verPanel, lesson: verLeccion, review: verRepaso, game: verPartida };
 const vista = document.getElementById('vista');
@@ -39,7 +38,6 @@ async function mostrar() {
   visita += 1;
   const esta = visita;
   for (const limpiar of limpiezas.splice(0)) limpiar();
-  callar();
   const [pantalla = '', ...partes] = location.pathname.slice(1).split('/').map(decodeURIComponent);
   const ver = PANTALLAS[pantalla] ?? verInicio;
   pintarBarra(pantalla, partes[0]);

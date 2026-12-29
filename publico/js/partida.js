@@ -4,7 +4,6 @@ import { lineaVentaja } from './graficas.js';
 import { CLASES, FALLAS, insignia } from './insignias.js';
 import { pieza } from './piezas.js';
 import { Tablero } from './tablero.js';
-import { callar, decir } from './voz.js';
 
 const EN_LISTA = new Set([...FALLAS, 'gran', 'mejor']);
 const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
@@ -25,7 +24,6 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
   let actual = -1;
 
   const ir = (n) => {
-    callar();
     tablero.interrumpir();
     tablero.limpiar();
     tablero.nodo.classList.remove('en-fantasma');
@@ -57,8 +55,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
       panel.replaceChildren(h('h2', {}, `${error.san} was ${CLASES[jugada.clase].nombre}`), h('p', {}, error.falla), h('p', {}, error.correccion), h('p', { class: 'tenue' }, error.impacto),
         h('div', { class: 'acciones' },
           h('button', { type: 'button', class: 'principal', onclick: () => tablero.reproducir(error.antes, error.ideal.slice(0, 5), { fantasma: true, ritmo: 1100 }) }, 'Show the best move'),
-          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { ritmo: 1100, alPaso: (i, { uci }) => i === 0 && tablero.calificar(uci, jugada.clase) }) }, 'Show mine'),
-          h('button', { type: 'button', class: 'texto', onclick: () => decir(`${error.falla} ${error.correccion}`) }, 'Listen')));
+          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { ritmo: 1100, alPaso: (i, { uci }) => i === 0 && tablero.calificar(uci, jugada.clase) }) }, 'Show mine')));
       return;
     }
     if (acierto) {

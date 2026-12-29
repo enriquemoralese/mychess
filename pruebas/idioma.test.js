@@ -17,3 +17,8 @@ test('ningún texto visible queda en español', async () => {
   }
   assert.deepEqual(restos, []);
 });
+
+test('Rook no habla', async () => {
+  const carpeta = new URL('../publico/js/', import.meta.url);
+  for (const nombre of await readdir(carpeta)) assert.doesNotMatch(await readFile(new URL(nombre, carpeta), 'utf8'), /speechSynthesis|\b(voice|Listen)\b/, nombre);
+});

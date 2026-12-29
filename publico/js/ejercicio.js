@@ -1,17 +1,7 @@
-import { alFlechear, api, avisar, enlace, h, plural } from './dom.js';
+import { alFlechear, api, avisar, enlace, h, plural, tiempoDeLectura } from './dom.js';
 import { Tablero } from './tablero.js';
-import { alternarVoz, callar, conVoz, decir } from './voz.js';
 
 const INTENTOS = 2;
-
-const botonVoz = () => {
-  const boton = h('button', { type: 'button', class: 'texto', onclick: () => { alternarVoz(); pintar(); } });
-  const pintar = () => {
-    boton.textContent = conVoz() ? 'Mute voice' : 'Turn on voice';
-  };
-  pintar();
-  return boton;
-};
 
 export async function verLeccion(vista, contexto) {
   const [usuario, tema = ''] = contexto.partes;
@@ -56,7 +46,6 @@ function correr(vista, usuario, ejercicios, textos) {
     const resumen = `You solved ${aciertos} of ${ejercicios.length} on the first try.`;
     vista.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, resumen), h('p', { class: 'lema' }, textos.cierre),
       h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to panel'), enlace(`/review/${usuario}`, { class: 'secundario' }, 'Keep reviewing'))));
-    decir(`${resumen} ${textos.cierre}`);
   };
   siguiente();
 }
@@ -78,9 +67,9 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
   const detalle = h('div', { class: 'detalle-leccion' });
   const controles = h('div', { class: 'acciones' });
 
-  const hablar = (texto) => {
+  const explicar = (texto) => {
     mensaje.textContent = texto;
-    return decir(texto);
+    return tiempoDeLectura(texto);
   };
   const senalar = () => {
     if (paso !== 0 || recorrido === previa) return;
@@ -102,7 +91,6 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
   const mover = (sentido) => {
     if (juzgando) return;
     const ultimo = recorrido.pasos.length - 1;
-    callar();
     tablero.interrumpir();
     tablero.limpiar();
     tablero.permitir(false);
@@ -132,16 +120,15 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     tablero.interrumpir();
     situar();
     tablero.marcar(mejor.slice(0, 2), 'pista');
-    hablar('Look at the marked piece. Where does it want to go?');
+    explicar('Look at the marked piece. Where does it want to go?');
   } }, 'Hint');
   const rendirse = h('button', { type: 'button', class: 'secundario', onclick: () => resolver(false, 'Let\'s look at it together.') }, 'Show answer');
 
   function preguntar() {
-    callar();
     preguntada = true;
     situar();
     controles.replaceChildren(pista, rendirse);
-    hablar(`You have the ${ejercicio.color === 'w' ? 'white' : 'black'} pieces. You went wrong in this position. What do you play now?`);
+    explicar(`You have the ${ejercicio.color === 'w' ? 'white' : 'black'} pieces. You went wrong in this position. What do you play now?`);
   }
 
   async function responder({ uci, san }) {
@@ -174,19 +161,17 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     intentos += 1;
     if (intentos >= INTENTOS) return resolver(false, 'Not that one either. Let\'s look at it together.');
     const turno = tablero.interrumpir();
-    await hablar(uci === ejercicio.uci ? 'That is what you played in the game, and it cost you. Look for something else.' : `${san} loses ground. You have one try left.`);
+    await explicar(uci === ejercicio.uci ? 'That is what you played in the game, and it cost you. Look for something else.' : `${san} loses ground. You have one try left.`);
     if (resuelto || turno !== tablero.turno || !tablero.nodo.isConnected) return undefined;
     situar();
     return undefined;
   }
 
   const verPropia = () => {
-    callar();
     mensaje.textContent = ejercicio.falla;
     recorrer(castigo, { ritmo: 1100 });
   };
   const verIdeal = () => {
-    callar();
     mensaje.textContent = ejercicio.correccion;
     recorrer(ideal, { fantasma: true, ritmo: 1100 });
   };
@@ -200,7 +185,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     tablero.permitir(false);
     anotar(acierto);
     api(`repaso/${usuario}`, { id: ejercicio.id, acierto }).catch((fallo) => avisar(fallo.message));
-    const continuar = h('button', { type: 'button', class: 'principal', onclick: () => { callar(); tablero.interrumpir(); siguiente(); } }, numero + 1 < total ? 'Next' : 'Finish');
+    const continuar = h('button', { type: 'button', class: 'principal', onclick: () => { tablero.interrumpir(); siguiente(); } }, numero + 1 < total ? 'Next' : 'Finish');
     controles.replaceChildren(continuar, h('button', { type: 'button', class: 'secundario', onclick: verPropia }, 'My move'), h('button', { type: 'button', class: 'secundario', onclick: verIdeal }, 'Best move'));
     detalle.replaceChildren(h('dl', {},
       h('dt', {}, 'What happened'), h('dd', {}, ejercicio.falla),
@@ -210,20 +195,20 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     enlace(`/game/${usuario}/${ejercicio.partida}?n=${ejercicio.n}`, { class: 'texto' }, 'See the full game'));
     continuar.focus();
     const inicio = tablero.interrumpir();
-    await hablar(frase);
+    await explicar(frase);
     if (inicio !== tablero.turno || !tablero.nodo.isConnected) return;
     const repeticion = recorrer(castigo, { hasta: 3, ritmo: 1300 });
     const turno = tablero.turno;
-    await Promise.all([hablar(ejercicio.falla), repeticion]);
+    await Promise.all([explicar(ejercicio.falla), repeticion]);
     if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
     mostrarFantasma();
-    hablar(ejercicio.correccion);
+    explicar(ejercicio.correccion);
   }
 
   vista.replaceChildren(h('section', { class: 'leccion' },
     h('div', { class: 'leccion-tablero' }, tablero.nodo),
     h('div', { class: 'maestro' },
-      h('div', { class: 'maestro-cabeza' }, h('h1', {}, textos.titulo), botonVoz()),
+      h('h1', {}, textos.titulo),
       h('div', { class: 'pasos', role: 'img', 'aria-label': `Exercise ${numero + 1} of ${total}` }, Array.from({ length: total }, (_, i) => h('span', { class: i < numero ? 'hecho' : i === numero ? 'actual' : '' }))),
       mensaje, controles, detalle)));
 
@@ -231,7 +216,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     tablero.poner(ejercicio.inicio);
     controles.replaceChildren(h('button', { type: 'button', class: 'secundario', onclick: saltarIntro }, 'Skip to the position'));
     const turno = tablero.interrumpir();
-    await hablar(`${numero === 0 ? `${textos.apertura} ` : ''}Game against ${ejercicio.rival}. Watch how you got here.`);
+    await explicar(`${numero === 0 ? `${textos.apertura} ` : ''}Game against ${ejercicio.rival}. Watch how you got here.`);
     if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
     if (await recorrer(previa, { ritmo: 800 })) preguntar();
   })();

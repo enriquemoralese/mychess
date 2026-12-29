@@ -20,6 +20,7 @@ export const fecha = (milisegundos) => (milisegundos ? formatoFecha.format(milis
 export const plural = (cantidad, uno, varios) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+export const tiempoDeLectura = (texto) => pausa(Math.min(5000, 800 + texto.length * 35));
 
 export function alFlechear(mover) {
   const teclas = (evento) => {
