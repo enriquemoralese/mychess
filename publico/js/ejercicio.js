@@ -29,6 +29,15 @@ export async function verRepaso(vista, { partes: [usuario], alSalir }) {
   });
 }
 
+const preparar = (fen) => api('preparar', { fen }).catch(() => {});
+
+async function adelantar(vista, ejercicios) {
+  for (const { antes } of ejercicios) {
+    if (!vista.isConnected) return;
+    await preparar(antes);
+  }
+}
+
 function correr(vista, usuario, ejercicios, textos) {
   let indice = 0;
   let aciertos = 0;
@@ -48,6 +57,7 @@ function correr(vista, usuario, ejercicios, textos) {
       h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to panel'), enlace(`/review/${usuario}`, { class: 'secundario' }, 'Keep reviewing'))));
   };
   siguiente();
+  adelantar(vista, ejercicios);
 }
 
 function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente, anotar }) {
@@ -62,6 +72,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
   const castigo = { fen: ejercicio.antes, pasos: ejercicio.castigo.slice(0, 6) };
   const ideal = { fen: ejercicio.antes, pasos: ejercicio.ideal.slice(0, 5) };
   let recorrido = previa;
+  preparar(ejercicio.antes);
   const tablero = new Tablero({ orientacion: ejercicio.color, alJugar: (jugada) => responder(jugada), etiqueta: 'Exercise board' });
   const mensaje = h('p', { class: 'mensaje', role: 'status', 'aria-live': 'polite' });
   const detalle = h('div', { class: 'detalle-leccion' });
@@ -95,7 +106,6 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     tablero.limpiar();
     tablero.permitir(false);
     paso = Math.min(ultimo, Math.max(-1, paso + sentido));
-    tablero.nodo.classList.toggle('en-fantasma', recorrido === ideal);
     if (!resuelto && paso === ultimo) {
       if (preguntada) situar();
       else preguntar();
@@ -139,7 +149,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     let aceptada = false;
     let clase = ejercicio.clase;
     if (uci !== ejercicio.uci) {
-      mensaje.textContent = 'Let me check that move.';
+      const espera = setTimeout(() => { mensaje.textContent = 'Let me check that move.'; }, 200);
       pista.disabled = true;
       juzgando = true;
       try {
@@ -151,6 +161,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
         tablero.permitir(true);
         return undefined;
       } finally {
+        clearTimeout(espera);
         pista.disabled = false;
         juzgando = false;
       }
@@ -173,7 +184,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
   };
   const verIdeal = () => {
     mensaje.textContent = ejercicio.correccion;
-    recorrer(ideal, { fantasma: true, ritmo: 1100 });
+    recorrer(ideal, { ritmo: 1100 });
   };
 
   async function resolver(acierto, frase) {

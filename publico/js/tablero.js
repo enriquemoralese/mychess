@@ -101,7 +101,7 @@ export class Tablero {
       if (!ganador || color === ganador) nodo.remove();
       else {
         nodo.classList.add('capturada');
-        nodo.animate({ opacity: [1, 0] }, { duration: this.alInstante ? 0 : 120, delay: this.alInstante ? 0 : 240, fill: 'both' }).onfinish = () => nodo.remove();
+        nodo.animate({ opacity: [1, 0] }, { duration: this.alInstante ? 0 : 40, delay: this.alInstante ? 0 : 60, fill: 'both' }).onfinish = () => nodo.remove();
       }
     }
     this.piezas = siguientes;
@@ -273,10 +273,9 @@ export class Tablero {
     return this.turno;
   }
 
-  async reproducir(fen, pasos, { fantasma = false, ritmo = 850, alPaso = () => {} } = {}) {
+  async reproducir(fen, pasos, { ritmo = 850, alPaso = () => {} } = {}) {
     const turno = this.interrumpir();
     this.limpiar();
-    this.nodo.classList.toggle('en-fantasma', fantasma);
     this.poner(fen);
     await pausa(quieto() ? 0 : 450);
     for (const [i, paso] of pasos.entries()) {

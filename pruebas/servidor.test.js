@@ -44,6 +44,8 @@ test('rechaza entradas inválidas', async () => {
   assert.equal((await pedir('analizar', { usuario: '../otro' })).estado, 400);
   assert.equal((await pedir('panel/..%2f..')).estado, 400);
   assert.equal((await pedir('partida/demo/..%2frepaso')).estado, 404);
+  assert.equal((await pedir('preparar', { fen: 'x' })).estado, 400);
+  assert.equal((await pedir('preparar', {})).estado, 400);
   assert.equal((await pedir('juzgar', { fen: 'x', uci: 'e2e4' })).estado, 400);
   assert.equal((await pedir('juzgar', { fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1', uci: 'e1e5' })).estado, 400);
   assert.equal((await fetch(`${base}/api/analizar`, { method: 'POST', body: '{"usuario":"demo"}' })).status, 415);

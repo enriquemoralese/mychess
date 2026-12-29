@@ -4,7 +4,7 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { Almacen } from './lib/almacen.js';
-import { juzgar } from './lib/analisis.js';
+import { Juez } from './lib/juez.js';
 import { usuarioValido } from './lib/chesscom.js';
 import { Entrenador } from './lib/entrenador.js';
 import { GrupoDeMotores } from './lib/motor.js';
@@ -54,9 +54,19 @@ function exigirUsuario(usuario) {
   return usuario.toLowerCase();
 }
 
+function exigirPosicion(fen) {
+  if (typeof fen !== 'string') throw new ErrorHttp(400, 'Invalid position');
+  try {
+    return new Chess(fen);
+  } catch {
+    throw new ErrorHttp(400, 'Invalid position');
+  }
+}
+
 export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fetch, reloj = Date.now }) {
   const almacen = new Almacen(datos);
   const entrenador = new Entrenador({ almacen, motor, buscar });
+  const juez = new Juez(motor);
 
   const rutas = {
     'GET usuarios': async () => almacen.usuarios(),
@@ -101,15 +111,16 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       return fichas[cuerpo.id];
     },
     'POST juzgar': async (_, { fen, uci }) => {
-      if (typeof fen !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Invalid move');
-      let tablero;
-      try {
-        tablero = new Chess(fen);
-      } catch {
-        throw new ErrorHttp(400, 'Invalid position');
-      }
-      if (!moverUci(tablero, uci)) throw new ErrorHttp(400, 'Illegal move');
-      return juzgar(fen, uci, motor);
+      if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Invalid move');
+      if (!moverUci(exigirPosicion(fen), uci)) throw new ErrorHttp(400, 'Illegal move');
+      return juez.juzgar(fen, uci);
+    },
+    'POST preparar': async (_, { fen, esperar }) => {
+      exigirPosicion(fen);
+      const listas = juez.preparar(fen);
+      if (esperar) return { jugadas: await listas };
+      listas.catch(console.error);
+      return { jugadas: null };
     },
   };
 

@@ -48,3 +48,12 @@ test('las partidas de la portada son legales, terminan en mate y muestran los í
   for (const clase of ['gran', 'mejor', 'excelente', 'grave']) assert.ok(vistas.has(clase), clase);
   for (const clase of vistas) assert.ok(CLASES[clase], clase);
 });
+
+test('el rojo del tablero queda para los errores: los movimientos se resaltan en amarillo', async () => {
+  const estilo = await readFile(new URL('../publico/estilo.css', import.meta.url), 'utf8');
+  for (const nombre of ['ultima', 'elegida', 'meta', 'pista']) {
+    const reglas = estilo.split('\n').filter((renglon) => new RegExp(`\\.${nombre} \\{`).test(renglon));
+    assert.equal(reglas.length, 1, nombre);
+    assert.match(reglas[0], /var\(--resalte\)/, nombre);
+  }
+});

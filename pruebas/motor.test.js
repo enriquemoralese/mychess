@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
-import { juzgar } from '../lib/analisis.js';
+import { Juez } from '../lib/juez.js';
 import { GrupoDeMotores, leerInfo } from '../lib/motor.js';
 
 const motor = new GrupoDeMotores(1);
@@ -21,9 +21,10 @@ test('encuentra mate en uno y reconoce posiciones terminadas', async () => {
 });
 
 test('juzga la jugada del alumno', async () => {
-  const { aceptada, clase } = await juzgar(MATE, 'a1a8', motor);
+  const juez = new Juez(motor);
+  const { aceptada, clase } = await juez.juzgar(MATE, 'a1a8');
   assert.deepEqual([aceptada, clase], [true, 'mejor']);
-  assert.equal((await juzgar('4k3/8/8/3q4/8/8/3Q4/4K3 w - - 0 1', 'e1f1', motor)).aceptada, false);
+  assert.equal((await juez.juzgar('4k3/8/8/3q4/8/8/3Q4/4K3 w - - 0 1', 'e1f1')).aceptada, false);
 });
 
 test('se recupera si el proceso muere a medio análisis', async () => {

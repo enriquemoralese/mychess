@@ -15,5 +15,5 @@ Funciones:
 - Panel: la portada nombra la fuga principal y anima un ejemplo.
 - Lección: «Skip to the position», jugar la mejor jugada muestra «Exactly, that was it.».
 - Repaso: un ejercicio resuelto desaparece de `/api/repaso/demo`.
-- Partida: «Next mistake» salta al error y «Show the best move» reproduce la línea en naranja.
+- Partida: «Next mistake» salta al error y «Show the best move» reproduce la línea.
 - Importar: `POST /api/analizar` con `pgn` termina en etapa `listo`.

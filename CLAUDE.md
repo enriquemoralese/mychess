@@ -2,6 +2,7 @@
 
 Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfaz en `publico/` con módulos nativos y sin compilación.
 
+- `juez.js` evalúa todas las respuestas posibles de un ejercicio antes de que el alumno mueva, para contestar sin espera.
 - `chesscom.js` descarga en serie y con cliente identificado. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
 - `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `repaso.js` espacia los ejercicios.
 - `datos/<usuario>/crudo` guarda la evaluación del motor y `partidas` el análisis derivado. Al cambiar temas, umbrales o textos, sube `VERSION` en `analisis.js`: se reconstruye al arrancar el servidor, sin volver a evaluar.
@@ -16,6 +17,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Solo acceso local y sin salir de `publico/` | `pruebas/servidor.test.js` |
 | Consultas a Chess.com en serie | `pruebas/chesscom.test.js` |
 | Ningún texto visible en español | `pruebas/idioma.test.js` |
+| Movimientos, selección, pista y destino del fantasma se resaltan en amarillo; el rojo solo marca errores | `pruebas/calificaciones.test.js` |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
 | Toda jugada tiene calificación con insignia, y la portada solo usa partidas legales evaluadas por el motor | `pruebas/calificaciones.test.js` |
 | Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas y símbolos propios. El tablero verde y crema lo eligió Enrique; sin arte copiado de Chess.com | Aprobación visual |
