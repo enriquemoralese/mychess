@@ -41,6 +41,7 @@ function correr(vista, usuario, ejercicios, textos) {
   let indice = 0;
   let aciertos = 0;
   const siguiente = () => {
+    if (!vista.isConnected) return;
     if (indice < ejercicios.length) {
       const numero = indice;
       indice += 1;
@@ -101,6 +102,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
       try {
         aceptada = (await api('juzgar', { fen: ejercicio.antes, uci })).aceptada;
       } catch (fallo) {
+        if (resuelto) return undefined;
         avisar(fallo.message);
         tablero.poner(ejercicio.antes);
         tablero.permitir(true);
