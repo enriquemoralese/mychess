@@ -11,4 +11,4 @@ Abre http://localhost:4321 y escribe tu usuario. También acepta archivos PGN.
 - `npm run vista` levanta la app con datos ficticios en el puerto 4322 (usuario `demo`).
 - Tus análisis y tu repaso viven en `datos/`, fuera de git.
 
-Solo analiza partidas terminadas. Usa Stockfish (GPL-3.0), así que Rook lleva la misma licencia. Piezas, colores y símbolos son propios; Rook no tiene relación con Chess.com.
+Solo analiza partidas terminadas. Usa Stockfish (GPL-3.0), así que Rook lleva la misma licencia. Las piezas y los símbolos son propios; Rook no tiene relación con Chess.com.

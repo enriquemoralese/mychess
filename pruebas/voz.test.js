@@ -5,10 +5,11 @@ Object.defineProperty(globalThis, 'localStorage', { value: { getItem: () => null
 const { pronunciar } = await import('../publico/js/voz.js');
 
 test('lee la notación en voz alta', () => {
-  assert.equal(pronunciar('Df5 pone la dama en f5'), 'dama f 5 pone la dama en f 5');
-  assert.equal(pronunciar('Txe6+'), 'torre captura en e 6 jaque');
-  assert.equal(pronunciar('a8=D#'), 'a 8 corona dama mate');
-  assert.equal(pronunciar('Cbd7'), 'caballo b d 7');
-  assert.equal(pronunciar('O-O-O y O-O'), 'enroque largo y enroque corto');
-  assert.equal(pronunciar('Te cuesta 14 puntos'), 'Te cuesta 14 puntos');
+  assert.equal(pronunciar('Qf5 puts your queen on f5'), 'queen f 5 puts your queen on f 5');
+  assert.equal(pronunciar('Rxe6+'), 'rook takes e 6 check');
+  assert.equal(pronunciar('a8=Q#'), 'a 8 promotes to queen mate');
+  assert.equal(pronunciar('Nbd7'), 'knight b d 7');
+  assert.equal(pronunciar('O-O-O and O-O'), 'castles queenside and castles kingside');
+  assert.equal(pronunciar('O-O-O+'), 'castles queenside check');
+  assert.equal(pronunciar('It costs you 14 points'), 'It costs you 14 points');
 });

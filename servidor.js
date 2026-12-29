@@ -34,23 +34,23 @@ class ErrorHttp extends Error {
 const esLocal = (anfitrion) => /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(anfitrion ?? '');
 
 async function leerCuerpo(peticion) {
-  if (!peticion.headers['content-type']?.startsWith('application/json')) throw new ErrorHttp(415, 'Se espera JSON');
+  if (!peticion.headers['content-type']?.startsWith('application/json')) throw new ErrorHttp(415, 'JSON expected');
   const partes = [];
   let tamano = 0;
   for await (const parte of peticion) {
     tamano += parte.length;
-    if (tamano > CUERPO_MAXIMO) throw new ErrorHttp(413, 'El archivo pesa demasiado');
+    if (tamano > CUERPO_MAXIMO) throw new ErrorHttp(413, 'That file is too large');
     partes.push(parte);
   }
   try {
     return JSON.parse(Buffer.concat(partes).toString('utf8')) ?? {};
   } catch {
-    throw new ErrorHttp(400, 'JSON inválido');
+    throw new ErrorHttp(400, 'Invalid JSON');
   }
 }
 
 function exigirUsuario(usuario) {
-  if (typeof usuario !== 'string' || !usuarioValido(usuario)) throw new ErrorHttp(400, 'Escribe un usuario válido de Chess.com');
+  if (typeof usuario !== 'string' || !usuarioValido(usuario)) throw new ErrorHttp(400, 'Enter a valid Chess.com username');
   return usuario.toLowerCase();
 }
 
@@ -64,7 +64,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       const usuario = exigirUsuario(cuerpo.usuario);
       const limite = Math.min(100, Math.max(5, Number(cuerpo.limite) || 30));
       const pgn = typeof cuerpo.pgn === 'string' && cuerpo.pgn.trim() ? cuerpo.pgn : null;
-      if (pgn && ['descargando', 'analizando'].includes(entrenador.estado(usuario).etapa)) throw new ErrorHttp(409, 'Ya hay un análisis en curso. Importa el archivo cuando termine.');
+      if (pgn && ['descargando', 'analizando'].includes(entrenador.estado(usuario).etapa)) throw new ErrorHttp(409, 'An analysis is already running. Import the file when it finishes.');
       entrenador.iniciar(usuario, { limite, pgn });
       return entrenador.estado(usuario);
     },
@@ -76,14 +76,14 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
     'GET partida': async ([nombre, id]) => {
       const usuario = exigirUsuario(nombre);
       const partida = /^[a-f0-9]{16}$/.test(id ?? '') ? await almacen.partida(usuario, id) : null;
-      if (!partida) throw new ErrorHttp(404, 'No encontré esa partida');
+      if (!partida) throw new ErrorHttp(404, 'Game not found');
       return partida;
     },
     'GET leccion': async ([nombre, tema]) => {
       const usuario = exigirUsuario(nombre);
       const analisis = await almacen.analisis(usuario);
       const leccion = armarLeccion(analisis, await almacen.fichas(usuario), tema);
-      if (!leccion?.ejercicios.length) throw new ErrorHttp(404, 'Todavía no hay errores de ese tipo para entrenar');
+      if (!leccion?.ejercicios.length) throw new ErrorHttp(404, 'There are no mistakes of that kind to train yet');
       return { ...leccion, ejercicios: conPreludio(leccion.ejercicios, analisis) };
     },
     'GET repaso': async ([nombre]) => {
@@ -96,19 +96,19 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       const usuario = exigirUsuario(nombre);
       const [, partidaId] = /^([a-f0-9]{16})-\d+$/.exec(cuerpo.id ?? '') ?? [];
       const partida = partidaId ? await almacen.partida(usuario, partidaId) : null;
-      if (!partida?.errores.some(({ id }) => id === cuerpo.id) || typeof cuerpo.acierto !== 'boolean') throw new ErrorHttp(400, 'Ejercicio inválido');
+      if (!partida?.errores.some(({ id }) => id === cuerpo.id) || typeof cuerpo.acierto !== 'boolean') throw new ErrorHttp(400, 'Invalid exercise');
       const fichas = await almacen.actualizarFichas(usuario, (previas) => ({ ...previas, [cuerpo.id]: programar(previas[cuerpo.id], cuerpo.acierto, reloj()) }));
       return fichas[cuerpo.id];
     },
     'POST juzgar': async (_, { fen, uci }) => {
-      if (typeof fen !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Jugada inválida');
+      if (typeof fen !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Invalid move');
       let tablero;
       try {
         tablero = new Chess(fen);
       } catch {
-        throw new ErrorHttp(400, 'Posición inválida');
+        throw new ErrorHttp(400, 'Invalid position');
       }
-      if (!moverUci(tablero, uci)) throw new ErrorHttp(400, 'Jugada ilegal');
+      if (!moverUci(tablero, uci)) throw new ErrorHttp(400, 'Illegal move');
       return juzgar(fen, uci, motor);
     },
   };
@@ -116,7 +116,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
   async function responderApi(peticion, respuesta, ruta) {
     const [accion, ...argumentos] = ruta.split('/').map(decodeURIComponent);
     const manejar = rutas[`${peticion.method} ${accion}`];
-    if (!manejar) throw new ErrorHttp(404, 'Ruta desconocida');
+    if (!manejar) throw new ErrorHttp(404, 'Unknown route');
     const cuerpo = peticion.method === 'POST' ? await leerCuerpo(peticion) : null;
     const resultado = await manejar(argumentos, cuerpo);
     respuesta.writeHead(200, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
@@ -125,10 +125,10 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
 
   async function responderArchivo(respuesta, ruta) {
     let archivo = ruta === '/chess.js' ? CHESSJS : normalize(join(PUBLICO, decodeURIComponent(ruta)));
-    if (archivo !== CHESSJS && !archivo.startsWith(PUBLICO + sep) && archivo !== PUBLICO) throw new ErrorHttp(404, 'No existe');
+    if (archivo !== CHESSJS && !archivo.startsWith(PUBLICO + sep) && archivo !== PUBLICO) throw new ErrorHttp(404, 'Not found');
     if (!extname(archivo)) archivo = join(PUBLICO, 'index.html');
     const contenido = await readFile(archivo).catch(() => {
-      throw new ErrorHttp(404, 'No existe');
+      throw new ErrorHttp(404, 'Not found');
     });
     respuesta.writeHead(200, { ...CABECERAS, 'Content-Type': `${TIPOS[extname(archivo)] ?? 'application/octet-stream'}; charset=utf-8` });
     respuesta.end(contenido);
@@ -136,7 +136,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
 
   const servidor = createServer(async (peticion, respuesta) => {
     try {
-      if (!esLocal(peticion.headers.host)) throw new ErrorHttp(403, 'Solo acceso local');
+      if (!esLocal(peticion.headers.host)) throw new ErrorHttp(403, 'Local access only');
       const { pathname } = new URL(peticion.url, 'http://localhost');
       if (pathname.startsWith('/api/')) await responderApi(peticion, respuesta, pathname.slice(5));
       else await responderArchivo(respuesta, pathname);
@@ -144,7 +144,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       const estado = error instanceof URIError ? 400 : (error.estado ?? 500);
       if (estado === 500) console.error(error);
       respuesta.writeHead(estado, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
-      respuesta.end(JSON.stringify({ error: estado === 500 ? 'Error interno' : error.message }));
+      respuesta.end(JSON.stringify({ error: estado === 500 ? 'Internal error' : error.message }));
     }
   });
   servidor.on('close', () => motor.cerrar());
@@ -154,7 +154,8 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const puerto = Number(process.env.PUERTO) || 4321;
   const servidor = crearServidor({ datos: process.env.ROOK_DATOS ?? join(AQUI, 'datos') });
-  servidor.listen(puerto, '127.0.0.1', () => console.log(`Rook está en http://localhost:${puerto}`));
+  for (const usuario of await servidor.almacen.usuarios()) await servidor.entrenador.vigentes(usuario).catch(console.error);
+  servidor.listen(puerto, '127.0.0.1', () => console.log(`Rook is running at http://localhost:${puerto}`));
   for (const senal of ['SIGINT', 'SIGTERM']) {
     process.on(senal, () => {
       servidor.close();

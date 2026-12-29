@@ -43,7 +43,7 @@ test('interpreta relojes, controles y ritmos', () => {
 
 test('limpia el nombre de la apertura', () => {
   assert.equal(nombreApertura({}, 'https://www.chess.com/openings/Modern-Defense-3.Nc3-Bg7-4.Nf3-Nc6'), 'Modern Defense');
-  assert.equal(nombreApertura({}), 'Sin clasificar');
+  assert.equal(nombreApertura({}), 'Unclassified');
 });
 
 test('separa un archivo con varias partidas', () => {

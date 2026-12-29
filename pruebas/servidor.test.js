@@ -37,7 +37,7 @@ test('solo atiende al equipo local y no sale de su carpeta', async () => {
   assert.equal(await crudo('/..%2fservidor.js'), 404);
   assert.equal(await crudo('/%zz'), 400);
   assert.equal(await crudo('/js/app.js'), 200);
-  assert.equal(await crudo('/panel/demo'), 200);
+  assert.equal(await crudo('/lesson/demo'), 200);
 });
 
 test('rechaza entradas inválidas', async () => {
@@ -54,7 +54,7 @@ test('informa cuando el usuario no existe', async () => {
   await pedir('analizar', { usuario: 'fantasma' });
   await servidor.entrenador.iniciar('fantasma');
   const { datos: estado } = await pedir('estado/fantasma');
-  assert.deepEqual([estado.etapa, estado.error], ['error', 'Chess.com no encontró ese usuario.']);
+  assert.deepEqual([estado.etapa, estado.error], ['error', 'Chess.com couldn\'t find that username.']);
 });
 
 test('recorre importar, diagnosticar, entrenar y repasar', async () => {

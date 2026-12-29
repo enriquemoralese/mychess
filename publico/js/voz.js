@@ -1,8 +1,8 @@
 import { pausa } from './dom.js';
 
-const PIEZAS = { R: 'rey', D: 'dama', T: 'torre', A: 'alfil', C: 'caballo' };
+const PIEZAS = { K: 'king', Q: 'queen', R: 'rook', B: 'bishop', N: 'knight' };
 const CLAVE = 'rook-voz';
-const PREFERIDAS = ['Paulina', 'Mónica', 'Google español'];
+const PREFERIDAS = ['Samantha', 'Ava', 'Google US English'];
 
 let muda = localStorage.getItem(CLAVE) === 'no';
 let actual = 0;
@@ -23,22 +23,23 @@ export function callar() {
 
 export function pronunciar(texto) {
   return texto
-    .replace(/O-O-O/g, 'enroque largo')
-    .replace(/O-O/g, 'enroque corto')
-    .replace(/(?<![\wáéíóúñ])([RDTAC])?([a-h]?[1-8]?)(x?)([a-h])([1-8])(=[DTAC])?([+#])?(?![\wáéíóúñ])/g, (_, letra, origen, captura, columna, fila, corona, signo) =>
+    .replace(/(O-O(?:-O)?)([+#])/g, (_, enroque, signo) => `${enroque} ${signo === '+' ? 'check' : 'mate'}`)
+    .replace(/O-O-O/g, 'castles queenside')
+    .replace(/O-O/g, 'castles kingside')
+    .replace(/(?<![\w])([KQRBN])?([a-h]?[1-8]?)(x?)([a-h])([1-8])(=[QRBN])?([+#])?(?![\w])/g, (_, letra, origen, captura, columna, fila, corona, signo) =>
       [
-        letra && PIEZAS[letra], origen && [...origen].join(' '), captura && 'captura en', columna, fila,
-        corona && `corona ${PIEZAS[corona[1]]}`, signo === '+' && 'jaque', signo === '#' && 'mate',
+        letra && PIEZAS[letra], origen && [...origen].join(' '), captura && 'takes', columna, fila,
+        corona && `promotes to ${PIEZAS[corona[1]]}`, signo === '+' && 'check', signo === '#' && 'mate',
       ].filter(Boolean).join(' '));
 }
 
 function elegirVoz() {
-  const voces = speechSynthesis.getVoices().filter(({ lang }) => lang.startsWith('es'));
+  const voces = speechSynthesis.getVoices().filter(({ lang }) => lang.startsWith('en'));
   for (const nombre of PREFERIDAS) {
     const voz = voces.find(({ name }) => name.startsWith(nombre));
     if (voz) return voz;
   }
-  return voces.find(({ lang }) => lang === 'es-MX') ?? voces[0] ?? null;
+  return voces.find(({ lang }) => lang === 'en-US') ?? voces[0] ?? null;
 }
 
 export function decir(texto) {
@@ -47,7 +48,7 @@ export function decir(texto) {
   const turno = actual;
   return new Promise((resolver) => {
     const frase = new SpeechSynthesisUtterance(pronunciar(texto));
-    frase.lang = 'es-MX';
+    frase.lang = 'en-US';
     frase.voice = elegirVoz();
     frase.rate = 1.05;
     const limite = setTimeout(resolver, 2500 + texto.length * 110);

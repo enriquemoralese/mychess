@@ -10,7 +10,7 @@ function trazar(valores, alto, [minimo, maximo]) {
 
 export function lineaRating(serie, ritmo) {
   const puntos = serie.filter(({ rating }) => rating);
-  if (puntos.length < 2) return h('p', { class: 'tenue' }, 'Tu avance aparece a partir de dos partidas del mismo ritmo.');
+  if (puntos.length < 2) return h('p', { class: 'tenue' }, 'Your progress shows up after two games at the same time control.');
   const valores = puntos.map(({ rating }) => rating);
   const margen = Math.max(10, (Math.max(...valores) - Math.min(...valores)) * 0.15);
   const paso = [10, 20, 50, 100, 200, 500].find((candidato) => (Math.max(...valores) - Math.min(...valores) + margen * 2) / candidato <= 4) ?? 1000;
@@ -33,16 +33,16 @@ export function lineaRating(serie, ritmo) {
     cruz.setAttribute('x2', x(i));
     cruz.setAttribute('visibility', 'visible');
     const { rating, rival, fecha: dia, resultado } = puntos[i];
-    nota.textContent = `${rating}, ${{ 1: 'ganaste', 0: 'perdiste', 0.5: 'tablas' }[resultado]} contra ${rival}, ${fecha(dia)}`;
+    nota.textContent = `${rating}, ${{ 1: 'won', 0: 'lost', 0.5: 'drew' }[resultado]} against ${rival}, ${fecha(dia)}`;
   };
   const reposo = () => {
     ubicar(ultimo);
     cruz.setAttribute('visibility', 'hidden');
-    nota.textContent = `${valores[ultimo]} en la más reciente, ${valores[ultimo] - valores[0] >= 0 ? '+' : ''}${valores[ultimo] - valores[0]} en ${valores.length} partidas de ${ritmo}`;
+    nota.textContent = `${valores[ultimo]} in the latest game, ${valores[ultimo] - valores[0] >= 0 ? '+' : ''}${valores[ultimo] - valores[0]} over ${valores.length} ${ritmo} games`;
   };
   let foco = ultimo;
   const lienzo = h('div', {
-    class: 'lienzo', tabindex: 0, role: 'img', 'aria-label': `Rating de ${ritmo}: de ${valores[0]} a ${valores[ultimo]} en ${valores.length} partidas. Usa las flechas para recorrerlo.`,
+    class: 'lienzo', tabindex: 0, role: 'img', 'aria-label': `${ritmo} rating: from ${valores[0]} to ${valores[ultimo]} over ${valores.length} games. Use the arrow keys to explore.`,
     onpointermove: (evento) => {
       const marco = lienzo.getBoundingClientRect();
       foco = Math.min(ultimo, Math.max(0, Math.round(((evento.clientX - marco.left) / marco.width) * ultimo)));
@@ -81,7 +81,7 @@ export function lineaVentaja(partida, alElegir) {
     h('path', { class: 'trazo claro', d }), cursor),
   partida.errores.map(({ n, falla }) => h('div', { class: 'punto', title: falla, style: `left:${(x(n) / ANCHO) * 100}%;top:${y(propias[n])}px` })));
   return {
-    nodo: h('figure', { class: 'grafica' }, lienzo, h('figcaption', { class: 'tenue' }, 'Tu probabilidad de ganar. Los puntos marcan tus errores.')),
+    nodo: h('figure', { class: 'grafica' }, lienzo, h('figcaption', { class: 'tenue' }, 'Your winning chances. Dots mark your mistakes.')),
     mover: (n) => {
       cursor.setAttribute('x1', x(Math.max(0, n)));
       cursor.setAttribute('x2', x(Math.max(0, n)));
@@ -92,4 +92,4 @@ export function lineaVentaja(partida, alElegir) {
 export const barra = (proporcion, clase = '') =>
   h('div', { class: `barra-dato ${clase}` }, h('div', { style: `width:${Math.max(1, Math.min(100, proporcion * 100))}%` }));
 
-export const enlacePartida = (usuario, { partida, n }, ...hijos) => enlace(`/partida/${usuario}/${partida}?n=${n}`, {}, ...hijos);
+export const enlacePartida = (usuario, { partida, n }, ...hijos) => enlace(`/game/${usuario}/${partida}?n=${n}`, {}, ...hijos);

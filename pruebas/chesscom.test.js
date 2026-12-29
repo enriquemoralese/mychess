@@ -31,8 +31,8 @@ test('baja de lo más reciente a lo más viejo y se detiene al completar', async
 
 test('explica los errores del servicio', async () => {
   const con = (status) => async () => new Response('{}', { status });
-  await assert.rejects(descargarPartidas('a', 5, con(404)), /no encontró ese usuario/);
-  await assert.rejects(descargarPartidas('a', 5, con(429)), /bajar el ritmo/);
+  await assert.rejects(descargarPartidas('a', 5, con(404)), /find that username/);
+  await assert.rejects(descargarPartidas('a', 5, con(429)), /slow down/);
   await assert.rejects(descargarPartidas('a', 5, con(403)), /PGN/);
   await assert.rejects(descargarPartidas('a', 5, async () => { throw new TypeError('red'); }), ErrorChesscom);
 });

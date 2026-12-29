@@ -1,7 +1,10 @@
+import { existsSync, symlinkSync } from 'node:fs';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+if (!existsSync('node_modules')) symlinkSync(fileURLToPath(new URL('../node_modules', import.meta.url)), 'node_modules');
 
 const cargar = (archivo) => import(pathToFileURL(join(process.cwd(), archivo)));
 const { crearServidor } = await cargar('servidor.js');

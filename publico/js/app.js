@@ -6,7 +6,7 @@ import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
 import { callar } from './voz.js';
 
-const PANTALLAS = { '': verInicio, panel: verPanel, leccion: verLeccion, repaso: verRepaso, partida: verPartida };
+const PANTALLAS = { '': verInicio, panel: verPanel, lesson: verLeccion, review: verRepaso, game: verPartida };
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
 let limpiezas = [];
@@ -29,9 +29,9 @@ function pintarBarra(pantalla, usuario) {
       avisar(error.message);
     }
     actualizar.disabled = false;
-  } }, 'Buscar partidas nuevas');
+  } }, 'Get new games');
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'Rook, inicio' }, pieza('w', 'r'), 'Rook'), h('nav', {}, liga('panel', 'Panel'), liga('repaso', 'Repaso')), actualizar]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'Rook, home' }, pieza('w', 'r'), 'Rook'), h('nav', {}, liga('panel', 'Panel'), liga('review', 'Review')), actualizar]
     : []));
 }
 
@@ -49,8 +49,8 @@ async function mostrar() {
     await ver(marco, { partes, consulta: new URLSearchParams(location.search), ir, alSalir: (limpiar) => (esta === visita ? limpiezas.push(limpiar) : limpiar()) });
   } catch (error) {
     if (esta !== visita) return;
-    marco.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, 'No se pudo abrir'), h('p', { class: 'lema' }, error.message),
-      h('div', { class: 'acciones' }, enlace(partes[0] ? `/panel/${partes[0]}` : '/', { class: 'principal' }, 'Volver'))));
+    marco.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, 'Couldn\'t open this'), h('p', { class: 'lema' }, error.message),
+      h('div', { class: 'acciones' }, enlace(partes[0] ? `/panel/${partes[0]}` : '/', { class: 'principal' }, 'Go back'))));
   }
 }
 

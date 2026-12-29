@@ -27,7 +27,7 @@ test('juzga la jugada del alumno', async () => {
 
 test('se recupera si el proceso muere a medio análisis', async () => {
   const pendiente = motor.analizar(MATE.replace('R5K1', 'R4QK1'), { nodos: 50_000_000 });
-  const caida = assert.rejects(pendiente, /se detuvo/);
+  const caida = assert.rejects(pendiente, /engine stopped/);
   [...motor.ocupados][0].proceso.kill('SIGKILL');
   await caida;
   assert.equal((await motor.analizar(MATE, { nodos: 5000 }))[0].mate, 1);

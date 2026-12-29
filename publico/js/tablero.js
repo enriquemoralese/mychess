@@ -2,13 +2,13 @@ import { Chess } from '/chess.js';
 import { h, pausa, quieto } from './dom.js';
 import { leerFen, pieza } from './piezas.js';
 
-const NOMBRES = { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' };
-const COLORES = { w: { p: 'blanco', n: 'blanco', b: 'blanco', r: 'blanca', q: 'blanca', k: 'blanco' }, b: { p: 'negro', n: 'negro', b: 'negro', r: 'negra', q: 'negra', k: 'negro' } };
+const NOMBRES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
+const COLORES = { w: 'white', b: 'black' };
 const FLECHAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 const RETRASOS = [0, 70, 140];
 
 export class Tablero {
-  constructor({ orientacion = 'w', alJugar = null, etiqueta = 'Tablero' } = {}) {
+  constructor({ orientacion = 'w', alJugar = null, etiqueta = 'Board' } = {}) {
     this.orientacion = orientacion;
     this.alJugar = alJugar;
     this.activo = false;
@@ -87,14 +87,21 @@ export class Tablero {
         siguientes.set(casilla, { ...datos, nodo });
       }
     }
-    for (const { nodo } of libres.values()) nodo.remove();
+    const ganador = uci && !quieto() ? siguientes.get(uci.slice(2, 4))?.color : null;
+    for (const { nodo, color } of libres.values()) {
+      if (!ganador || color === ganador) nodo.remove();
+      else {
+        nodo.classList.add('capturada');
+        nodo.animate({ opacity: [1, 0] }, { duration: 120, delay: 240, fill: 'both' }).onfinish = () => nodo.remove();
+      }
+    }
     this.piezas = siguientes;
     this.fen = fen;
     for (const [nombre, casilla] of this.casillas) {
       casilla.classList.toggle('ultima', Boolean(uci) && (uci.slice(0, 2) === nombre || uci.slice(2, 4) === nombre));
       if (this.alJugar) {
         const datos = siguientes.get(nombre);
-        casilla.setAttribute('aria-label', datos ? `${nombre}, ${NOMBRES[datos.tipo]} ${COLORES[datos.color][datos.tipo]}` : nombre);
+        casilla.setAttribute('aria-label', datos ? `${nombre}, ${COLORES[datos.color]} ${NOMBRES[datos.tipo]}` : nombre);
       }
     }
   }
@@ -112,7 +119,7 @@ export class Tablero {
   limpiar() {
     this.detenerFantasma();
     this.capaFlechas.replaceChildren();
-    for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino', 'pista', 'falla');
+    for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino', 'captura', 'pista', 'falla');
   }
 
   marcar(casilla, clase) {
@@ -136,13 +143,14 @@ export class Tablero {
     const origen = this.piezas.get(uci.slice(0, 2));
     if (!origen) return;
     this.casillas.get(uci.slice(2, 4)).classList.add('meta');
+    this.desvanecer(this.victimaDe(uci, origen));
     const [c1, f1] = this.lugar(uci.slice(0, 2));
     const [c2, f2] = this.lugar(uci.slice(2, 4));
     for (const [i, retraso] of RETRASOS.entries()) {
       const espectro = h('div', { class: 'pieza espectro' }, pieza(origen.color, uci[4] ?? origen.tipo));
       this.capaFantasma.append(espectro);
       const fin = `translate(${c2 * 100}%, ${f2 * 100}%)`;
-      const opacidad = [0.85, 0.4, 0.18][i];
+      const opacidad = [1, 0.45, 0.2][i];
       if (quieto()) {
         espectro.style.transform = fin;
         espectro.style.opacity = i ? 0 : opacidad;
@@ -161,7 +169,21 @@ export class Tablero {
     }
   }
 
+  victimaDe(uci, { tipo }) {
+    const alPaso = tipo === 'p' && uci[0] !== uci[2] ? this.piezas.get(uci[2] + uci[1]) : null;
+    return this.piezas.get(uci.slice(2, 4)) ?? alPaso;
+  }
+
+  desvanecer(victima) {
+    if (!victima) return;
+    const fotogramas = quieto() ? [{ opacity: 0 }, { opacity: 0 }] : [
+      { opacity: 1, offset: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0, offset: 0.5 }, { opacity: 0, offset: 0.92 }, { opacity: 1, offset: 1 },
+    ];
+    this.captura = victima.nodo.animate(fotogramas, { duration: 2200, iterations: Infinity });
+  }
+
   detenerFantasma() {
+    this.captura?.cancel();
     this.capaFantasma.replaceChildren();
     for (const casilla of this.casillas.values()) casilla.classList.remove('meta');
   }
@@ -191,7 +213,7 @@ export class Tablero {
     this.elegida = null;
     this.nodo.querySelector('.coronacion')?.remove();
     this.nodo.classList.toggle('jugable', activo);
-    if (!activo) for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino');
+    if (!activo) for (const casilla of this.casillas.values()) casilla.classList.remove('elegida', 'destino', 'captura');
   }
 
   escuchar() {
@@ -220,13 +242,13 @@ export class Tablero {
   }
 
   elegir(casilla) {
-    for (const otra of this.casillas.values()) otra.classList.remove('elegida', 'destino');
+    for (const otra of this.casillas.values()) otra.classList.remove('elegida', 'destino', 'captura');
     this.elegida = null;
     const destinos = this.destinos(casilla);
     if (!destinos.length) return false;
     this.elegida = casilla;
     this.marcar(casilla, 'elegida');
-    for (const { to } of destinos) this.marcar(to, 'destino');
+    for (const { to, captured } of destinos) this.marcar(to, captured ? 'captura' : 'destino');
     return true;
   }
 
@@ -252,10 +274,10 @@ export class Tablero {
 
   pedirCoronacion(opciones) {
     const cerrar = () => menu.remove();
-    const menu = h('div', { class: 'coronacion', role: 'dialog', 'aria-label': 'Elige la pieza' },
+    const menu = h('div', { class: 'coronacion', role: 'dialog', 'aria-label': 'Choose a piece' },
       opciones.map((opcion) =>
         h('button', { type: 'button', 'aria-label': NOMBRES[opcion.promotion], onclick: () => { cerrar(); this.jugar(opcion); } }, pieza(opcion.color, opcion.promotion))),
-      h('button', { type: 'button', class: 'cancelar', onclick: () => { cerrar(); this.permitir(true); } }, 'Cancelar'));
+      h('button', { type: 'button', class: 'cancelar', onclick: () => { cerrar(); this.permitir(true); } }, 'Cancel'));
     this.nodo.append(menu);
     menu.querySelector('button').focus();
   }
