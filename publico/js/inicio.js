@@ -43,5 +43,5 @@ export async function verInicio(vista, { ir }) {
   animarInicio(tablero, pie);
   entrada.focus();
   const usuarios = await api('usuarios').catch((fallo) => (avisar(fallo.message), []));
-  if (usuarios.length) recientes.append(h('span', { class: 'tenue' }, 'Back to'), ...usuarios.map((usuario) => enlace(`/panel/${usuario}`, { class: 'reciente' }, retratoBuscado(usuario, 'chico'), usuario)));
+  if (usuarios.length) recientes.append(h('span', { class: 'tenue' }, 'Back to'), ...usuarios.map((usuario) => enlace(`/panel/${usuario}`, { class: 'reciente' }, retratoBuscado(usuario, 'chico'), h('span', {}, usuario))));
 }

@@ -7,6 +7,8 @@
 .identidad > div { min-width: 0; }
 .de-cuenta { min-height: 1.5em; margin-top: 8px; }
 .recientes { align-items: center; }
+.reciente, .de-rival a { text-decoration: none; }
+.reciente:hover > span:last-child, .de-rival a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .reciente { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; overflow-wrap: anywhere; }
 .mejor-rating { min-height: 1.5em; margin-top: 12px; color: var(--suave); font-size: 15px; }
 .mejor-rating.logro { color: var(--acento-claro); font-weight: 600; }
