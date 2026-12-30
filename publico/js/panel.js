@@ -17,14 +17,8 @@ function fugas(usuario, panel) {
     h('ul', { class: 'fugas' }, panel.fugas.map((fuga) => h('li', {},
       h('div', { class: 'fuga-nombre' }, h('h3', {}, fuga.nombre), h('p', { class: 'tenue' }, fuga.resumen)),
       h('div', { class: 'fuga-dato' }, barra(fuga.costo / mayor), h('strong', {}, fuga.costo.toFixed(2))),
-      h('p', { class: 'tenue fuga-cambio' }, `${plural(fuga.veces, 'time', 'times')}${tendencia(fuga.cambio)}`),
+      h('p', { class: 'tenue fuga-veces' }, plural(fuga.veces, 'time', 'times')),
       enlace(`/lesson/${usuario}/${fuga.tema}`, { class: 'secundario', 'aria-label': `Train ${fuga.nombre}` }, 'Train')))));
-}
-
-function tendencia(cambio) {
-  if (cambio === null) return '';
-  if (Math.abs(cambio) < 0.02) return ', steady';
-  return cambio < 0 ? ', improving' : ', getting worse';
 }
 
 function momento(usuario, datos, bueno) {
@@ -73,8 +67,12 @@ function cuando({ contexto }) {
 
 const partidas = (usuario, { partidas: lista }) => seccion('Your games', null, tabla(['Opponent', 'Result', 'Opening', 'Accuracy', 'Mistakes', 'Date'],
   lista.map((partida) => h('tr', {},
-    h('td', {}, enlace(`/game/${usuario}/${partida.id}`, {}, partida.rival), h('span', { class: 'tenue' }, ` ${partida.ratingRival ?? ''}`)),
-    h('td', {}, signo(partida.resultado), RESULTADOS[partida.resultado]), h('td', {}, partida.apertura), h('td', {}, partida.precision.toFixed(1)), h('td', {}, String(partida.errores)), h('td', {}, fecha(partida.fecha))))));
+    h('td', { class: 'de-rival' }, enlace(`/game/${usuario}/${partida.id}`, {}, partida.rival), h('span', { class: 'tenue' }, ` ${partida.ratingRival ?? ''}`)),
+    h('td', { class: 'de-resultado' }, signo(partida.resultado), RESULTADOS[partida.resultado]),
+    h('td', { class: 'de-apertura' }, partida.apertura),
+    h('td', { class: 'de-precision' }, partida.precision.toFixed(1), h('span', { class: 'en-celular' }, ' accuracy')),
+    h('td', { class: 'de-errores' }, String(partida.errores), h('span', { class: 'en-celular' }, partida.errores === 1 ? ' mistake' : ' mistakes')),
+    h('td', { class: 'de-fecha' }, fecha(partida.fecha)))), 'partidas'));
 
 export async function verPanel(vista, { partes: [usuario], ir, alSalir }) {
   const pintar = async () => {

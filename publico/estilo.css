@@ -245,5 +245,14 @@ td { white-space: nowrap; }
 @media (max-width: 600px) {
   .marco { padding: 0 20px 64px; } #barra { padding: 16px 20px; gap: 20px; flex-wrap: wrap; } #barra nav { gap: 18px; } .novedades span { display: none; }
   .cifras { grid-template-columns: repeat(2, auto); gap: 20px 32px; } .lema { font-size: 18px; }   .tasas li { grid-template-columns: 130px 1fr auto; } }
+.en-celular { display: none; }
+@media (max-width: 600px) {
+  .partidas table, .partidas tbody { display: block; } .partidas thead { display: none; } .partidas .en-celular { display: inline; }
+  .partidas tr { display: grid; grid-template: "rival rival resultado" auto "precision errores fecha" auto / auto minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; border-bottom: 1px solid var(--linea); }
+  .partidas td { padding: 0; border: 0; } .partidas .de-apertura { display: none; }
+  .de-rival { grid-area: rival; overflow: hidden; text-overflow: ellipsis; } .de-resultado { grid-area: resultado; justify-self: end; }
+  .de-precision { grid-area: precision; } .de-errores { grid-area: errores; } .de-fecha { grid-area: fecha; }
+  .de-precision, .de-errores, .de-fecha { color: var(--suave); font-size: 14px; }
+}
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
 .hueco:empty { display: none; } .hueco { min-width: 0; }

@@ -17,18 +17,12 @@ test('el panel cuadra con las partidas', () => {
   assert.equal(panel.fugas.reduce((suma, { veces }) => suma + veces, 0), errores.length);
   assert.deepEqual(panel.fugas.map(({ costo }) => costo), panel.fugas.map(({ costo }) => costo).toSorted((a, b) => b - a));
   assert.equal(panel.partidas[0].rival, 'rival_cuatro');
-  assert.equal(panel.fugas[0].cambio, null);
+  assert.ok(!('cambio' in panel.fugas[0]));
 });
 
-test('la tendencia exige suficientes partidas y casos', () => {
-  const error = (n, perdida) => ({ id: `e${n}`, partida: `p${n}`, tema: 'colgada', perdida, gastado: null });
-  const partidas = (conError) => Array.from({ length: 10 }, (_, n) => ({
-    id: `p${n}`, fecha: 100 - n, usuario: 'demo', ritmo: 'blitz', rating: 1000, color: 'w', resultado: 1, apertura: 'X', precision: 80, jugadas: [], aciertos: [], errores: conError.includes(n) ? [error(n, 50)] : [],
-  }));
-  const cambio = (conError) => resumir('demo', partidas(conError).map((partida) => ({ ...partida, errores: partida.errores.map((e) => ({ ...e, antes: '', ideal: [{}] })) })), {}, 0).fugas[0].cambio;
-  assert.equal(cambio([5, 6, 7]), null);
-  assert.equal(cambio([5, 6, 7, 8]), -0.4);
-  assert.equal(cambio([0, 1, 2, 3]), 0.4);
+test('las fugas cuentan hechos, sin declarar tendencias con tan pocas partidas', async () => {
+  const codigo = await readFile(new URL('../publico/js/panel.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(codigo, /getting worse|improving|steady/);
 });
 
 test('un usuario sin partidas recibe un panel vacío', () => {
