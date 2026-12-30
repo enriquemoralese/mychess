@@ -1,11 +1,12 @@
-import { api, avisar, enlace, h } from './dom.js';
-import { verLeccion, verRepaso } from './ejercicio.js';
+import { enlace, h } from './dom.js';
+import { verLeccion, verMision, verRepaso } from './ejercicio.js';
+import { verHoy } from './hoy.js';
 import { verInicio } from './inicio.js';
 import { verPanel } from './panel.js';
 import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
 
-const PANTALLAS = { '': verInicio, panel: verPanel, lesson: verLeccion, review: verRepaso, game: verPartida };
+const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida };
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
 let limpiezas = [];
@@ -19,18 +20,8 @@ function ir(ruta) {
 
 function pintarBarra(pantalla, usuario) {
   const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': pantalla === nombre && 'page' }, texto);
-  const actualizar = h('button', { type: 'button', class: 'texto', onclick: async () => {
-    actualizar.disabled = true;
-    try {
-      await api('analizar', { usuario });
-      await ir(`/panel/${usuario}`);
-    } catch (error) {
-      avisar(error.message);
-    }
-    actualizar.disabled = false;
-  } }, 'Get new games');
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'Rook, home' }, pieza('w', 'r'), 'Rook'), h('nav', {}, liga('panel', 'Panel'), liga('review', 'Review')), actualizar]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'Rook, home' }, pieza('w', 'r'), 'Rook'), h('nav', {}, liga('panel', 'Today'), liga('chess', 'My chess'))]
     : []));
 }
 

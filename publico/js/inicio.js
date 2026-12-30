@@ -10,7 +10,7 @@ export async function verInicio(vista, { ir }) {
   const limite = h('select', { id: 'limite', name: 'limite' }, [15, 30, 60, 100].map((n) => h('option', { value: n, selected: n === 30 }, `${n} games`)));
   const archivo = h('input', { type: 'file', id: 'pgn', accept: '.pgn,text/plain', onchange: () => { nombre.textContent = archivo.files[0]?.name ?? 'Import a PGN file'; } });
   const nombre = h('span', {}, 'Import a PGN file');
-  const boton = h('button', { class: 'principal' }, 'Analyze my games');
+  const boton = h('button', { class: 'principal' }, 'Start');
   const formulario = h('form', {
     class: 'entrada',
     onsubmit: async (evento) => {
@@ -29,9 +29,9 @@ export async function verInicio(vista, { ir }) {
       }
     },
   },
-  h('label', { for: 'usuario' }, 'Chess.com username'), entrada,
-  h('div', { class: 'opciones' }, h('label', { for: 'limite', class: 'oculto' }, 'How many games'), limite, h('label', { class: 'archivo' }, archivo, nombre)),
-  boton, error);
+  h('label', { for: 'usuario' }, 'Your Chess.com username'), entrada, boton, error,
+  h('details', { class: 'mas' }, h('summary', {}, 'More options'),
+    h('div', { class: 'opciones' }, h('label', { for: 'limite', class: 'oculto' }, 'How many games'), limite, h('label', { class: 'archivo' }, archivo, nombre))));
   const recientes = h('div', { class: 'recientes' });
   vista.replaceChildren(h('section', { class: 'inicio' },
     h('div', { class: 'inicio-texto' },

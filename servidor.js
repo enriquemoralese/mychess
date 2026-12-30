@@ -8,9 +8,11 @@ import { Juez } from './lib/juez.js';
 import { usuarioValido } from './lib/chesscom.js';
 import { Entrenador } from './lib/entrenador.js';
 import { GrupoDeMotores } from './lib/motor.js';
+import { armarMision, armarPractica, comenzar, superar } from './lib/mision.js';
 import { moverUci } from './lib/notacion.js';
 import { armarLeccion, conPreludio, resumir } from './lib/panel.js';
 import { pendientes, programar } from './lib/repaso.js';
+import { TEMAS } from './lib/temas.js';
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url));
 const PUBLICO = join(AQUI, 'publico');
@@ -68,6 +70,11 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
   const entrenador = new Entrenador({ almacen, motor, buscar });
   const juez = new Juez(motor);
 
+  const expediente = async (usuario) => {
+    const [analisis, fichas, estado] = await Promise.all([almacen.analisis(usuario), almacen.fichas(usuario), almacen.mision(usuario)]);
+    return { analisis, fichas, estado };
+  };
+
   const rutas = {
     'GET usuarios': async () => almacen.usuarios(),
     'POST analizar': async (_, cuerpo) => {
@@ -81,13 +88,29 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
     'GET estado': async ([usuario]) => entrenador.estado(exigirUsuario(usuario)),
     'GET panel': async ([nombre]) => {
       const usuario = exigirUsuario(nombre);
-      return resumir(usuario, await almacen.analisis(usuario), await almacen.fichas(usuario), reloj());
+      const { analisis, fichas, estado } = await expediente(usuario);
+      return { ...resumir(usuario, analisis, fichas, reloj()), mision: armarMision(analisis, estado, fichas) };
     },
     'GET partida': async ([nombre, id]) => {
       const usuario = exigirUsuario(nombre);
       const partida = /^[a-f0-9]{16}$/.test(id ?? '') ? await almacen.partida(usuario, id) : null;
       if (!partida) throw new ErrorHttp(404, 'Game not found');
       return partida;
+    },
+    'GET practica': async ([nombre, tema]) => {
+      const { analisis, fichas, estado } = await expediente(exigirUsuario(nombre));
+      const practica = armarPractica(analisis, estado, fichas, tema);
+      if (!practica?.ejercicios.length) throw new ErrorHttp(404, 'There is nothing to practice yet. Play a few games first.');
+      return { ...practica, ejercicios: conPreludio(practica.ejercicios, analisis) };
+    },
+    'POST mision': async ([nombre], { accion, tema }) => {
+      const usuario = exigirUsuario(nombre);
+      const { analisis, fichas } = await expediente(usuario);
+      if (accion === 'siguiente') await almacen.actualizarMision(usuario, (estado) => superar(estado, analisis, fichas));
+      else if (accion === 'practicada' && Object.hasOwn(TEMAS, tema ?? '') && analisis.some(({ errores }) => errores.some((error) => error.tema === tema))) {
+        await almacen.actualizarMision(usuario, (estado) => comenzar(estado, tema, reloj()));
+      } else throw new ErrorHttp(400, 'Invalid mission');
+      return armarMision(analisis, await almacen.mision(usuario), fichas);
     },
     'GET leccion': async ([nombre, tema]) => {
       const usuario = exigirUsuario(nombre);

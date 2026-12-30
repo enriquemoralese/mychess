@@ -26,6 +26,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
   const ir = (n) => {
     tablero.interrumpir();
     tablero.limpiar();
+    tablero.despacio(false);
     actual = Math.min(partida.jugadas.length - 1, Math.max(-1, n));
     const jugada = partida.jugadas[actual];
     tablero.poner(jugada?.fen ?? partida.inicio, jugada?.uci);
@@ -53,8 +54,8 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     if (error) {
       panel.replaceChildren(h('h2', {}, `${error.san} was ${CLASES[jugada.clase].nombre}`), h('p', {}, error.falla), h('p', {}, error.correccion), h('p', { class: 'tenue' }, error.impacto),
         h('div', { class: 'acciones' },
-          h('button', { type: 'button', class: 'principal', onclick: () => tablero.reproducir(error.antes, error.ideal.slice(0, 5), { ritmo: 1100 }) }, 'Show the best move'),
-          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { ritmo: 1100, alPaso: (i, { uci }) => i === 0 && tablero.calificar(uci, jugada.clase) }) }, 'Show mine')));
+          h('button', { type: 'button', class: 'principal', onclick: () => tablero.reproducir(error.antes, error.ideal.slice(0, 5)) }, 'Show the best move'),
+          h('button', { type: 'button', class: 'secundario', onclick: () => tablero.reproducir(error.antes, error.castigo.slice(0, 6), { alPaso: (i, { uci }) => i === 0 && tablero.calificar(uci, jugada.clase) }) }, 'Show mine')));
       return;
     }
     if (acierto) {

@@ -1,6 +1,8 @@
 const SVG = 'http://www.w3.org/2000/svg';
 const DE_SVG = new Set(['svg', 'path', 'circle', 'line', 'g', 'rect', 'text', 'polyline', 'title', 'clipPath']);
 
+export const presentes = (hijos) => hijos.flat(3).filter((hijo) => hijo !== null && hijo !== undefined && hijo !== false);
+
 export function h(etiqueta, atributos = {}, ...hijos) {
   const nodo = DE_SVG.has(etiqueta) ? document.createElementNS(SVG, etiqueta) : document.createElement(etiqueta);
   for (const [clave, valor] of Object.entries(atributos ?? {})) {
@@ -9,7 +11,7 @@ export function h(etiqueta, atributos = {}, ...hijos) {
     else if (clave === 'style') nodo.style.cssText = valor;
     else nodo.setAttribute(clave, valor === true ? '' : valor);
   }
-  nodo.append(...hijos.flat(3).filter((hijo) => hijo !== null && hijo !== undefined && hijo !== false));
+  nodo.append(...presentes(hijos));
   return nodo;
 }
 
@@ -20,7 +22,6 @@ export const fecha = (milisegundos) => (milisegundos ? formatoFecha.format(milis
 export const plural = (cantidad, uno, varios) => `${cantidad} ${cantidad === 1 ? uno : varios}`;
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
-export const tiempoDeLectura = (texto) => pausa(Math.min(5000, 800 + texto.length * 35));
 
 export function alFlechear(mover) {
   const teclas = (evento) => {

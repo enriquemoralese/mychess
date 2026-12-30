@@ -87,3 +87,17 @@ test('avisa si llega un PGN mientras hay un análisis en curso', async () => {
   const respuesta = await pedir('analizar', { usuario: 'ocupado', pgn });
   assert.equal(respuesta.estado, 409);
 });
+
+test('la misión se guarda al terminar la práctica y no se salta', async () => {
+  const { datos: { mision } } = await pedir('panel/demo');
+  assert.equal(mision.etapa, 'practica');
+  const { datos: practica } = await pedir('practica/demo');
+  assert.equal(practica.tema, mision.tema);
+  assert.ok(practica.ejercicios.length > 0 && practica.ejercicios.length <= 3);
+  assert.equal((await pedir('mision/demo', { accion: 'practicada', tema: 'constructor' })).estado, 400);
+  assert.equal((await pedir('mision/demo', { accion: 'otra' })).estado, 400);
+  assert.equal((await pedir('mision/demo', { accion: 'practicada', tema: mision.tema })).datos.etapa, 'juego');
+  assert.equal((await pedir('mision/demo', { accion: 'siguiente' })).datos.etapa, 'juego');
+  assert.equal((await pedir('panel/demo')).datos.mision.tema, mision.tema);
+  assert.equal((await pedir('practica/nadie')).estado, 404);
+});

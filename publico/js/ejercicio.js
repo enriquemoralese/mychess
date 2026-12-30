@@ -1,16 +1,28 @@
-import { alFlechear, api, avisar, enlace, h, plural, tiempoDeLectura } from './dom.js';
+import { alFlechear, api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
+import { FRASES, cierre } from './frases.js';
+import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
 
 const INTENTOS = 2;
+const LLEGADA_MS = 700;
 
 export async function verLeccion(vista, contexto) {
   const [usuario, tema = ''] = contexto.partes;
   const leccion = await api(`leccion/${usuario}/${tema}`);
-  await correr(vista, usuario, leccion.ejercicios, {
+  await correr(vista, usuario, leccion.ejercicios, { alSalir: contexto.alSalir, titulo: leccion.nombre, regla: leccion.regla });
+}
+
+export async function verMision(vista, contexto) {
+  const [usuario, tema = ''] = contexto.partes;
+  const practica = await api(`practica/${usuario}/${tema}`);
+  await correr(vista, usuario, practica.ejercicios, {
     alSalir: contexto.alSalir,
-    titulo: leccion.nombre,
-    apertura: `Today we work on ${leccion.nombre.toLowerCase()}. It happened ${plural(leccion.veces, 'time', 'times')} in ${leccion.partidas} of your ${plural(leccion.total, 'game', 'games')}.`,
-    cierre: leccion.habito,
+    titulo: practica.mision,
+    regla: practica.regla,
+    alTerminar: async () => {
+      await api(`mision/${usuario}`, { accion: 'practicada', tema: practica.tema });
+      await contexto.ir(`/panel/${usuario}`);
+    },
   });
 }
 
@@ -18,15 +30,10 @@ export async function verRepaso(vista, { partes: [usuario], alSalir }) {
   const { ejercicios } = await api(`repaso/${usuario}`);
   if (!ejercicios.length) {
     vista.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, 'All caught up'), h('p', { class: 'lema' }, 'Your exercises come back on their own when it is time to remember them.'),
-      h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to panel'))));
+      h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Today'))));
     return;
   }
-  await correr(vista, usuario, ejercicios, {
-    alSalir,
-    titulo: 'Review',
-    apertura: `You have ${plural(ejercicios.length, 'position', 'positions')} from your own games.`,
-    cierre: 'What you solved comes back in a few days. What you missed returns in your next review.',
-  });
+  await correr(vista, usuario, ejercicios, { alSalir, titulo: 'Review', regla: null });
 }
 
 const preparar = (fen, esperar) => api('preparar', { fen, esperar }).catch(() => {});
@@ -37,6 +44,8 @@ async function adelantar(vista, ejercicios) {
     await preparar(antes, true);
   }
 }
+
+const boton = (texto, alPulsar, clase = 'secundario') => h('button', { type: 'button', class: clase, onclick: alPulsar }, texto);
 
 function correr(vista, usuario, ejercicios, textos) {
   let indice = 0;
@@ -52,184 +61,190 @@ function correr(vista, usuario, ejercicios, textos) {
       return;
     }
     mover = () => {};
-    const resumen = `You solved ${aciertos} of ${ejercicios.length} on the first try.`;
-    vista.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, resumen), h('p', { class: 'lema' }, textos.cierre),
-      h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to panel'), enlace(`/review/${usuario}`, { class: 'secundario' }, 'Keep reviewing'))));
+    vista.replaceChildren(terminar(usuario, textos, cierre(aciertos, ejercicios.length)));
+    vista.querySelector('.principal').focus();
   };
   siguiente();
   adelantar(vista, ejercicios);
 }
 
+function terminar(usuario, { alTerminar, regla }, frase) {
+  const seguir = alTerminar
+    ? boton('Continue', async () => {
+      seguir.disabled = true;
+      try {
+        await alTerminar();
+      } catch (fallo) {
+        avisar(fallo.message);
+        seguir.disabled = false;
+      }
+    }, 'principal')
+    : enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Today');
+  return h('section', { class: 'final' }, entrenador(frase, 'contento').nodo,
+    regla && h('div', { class: 'recuerdo' }, h('p', { class: 'entradilla' }, 'In your next game'), h('h1', {}, regla)),
+    h('div', { class: 'acciones' }, seguir));
+}
+
 function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente, anotar }) {
+  const { antes, castigo, ideal, guion, preludio } = ejercicio;
+  const mejor = ideal[0].uci;
+  const llegada = preludio.at(-1);
   let intentos = 0;
   let ayudado = false;
   let resuelto = false;
   let juzgando = false;
-  let preguntada = false;
   let paso = -1;
-  const mejor = ejercicio.ideal[0].uci;
-  const previa = { fen: ejercicio.inicio, pasos: ejercicio.preludio };
-  const castigo = { fen: ejercicio.antes, pasos: ejercicio.castigo.slice(0, 6) };
-  const ideal = { fen: ejercicio.antes, pasos: ejercicio.ideal.slice(0, 5) };
-  let recorrido = previa;
-  preparar(ejercicio.antes, false);
-  const tablero = new Tablero({ orientacion: ejercicio.color, alJugar: (jugada) => responder(jugada), etiqueta: 'Exercise board' });
-  const mensaje = h('p', { class: 'mensaje', role: 'status', 'aria-live': 'polite' });
-  const detalle = h('div', { class: 'detalle-leccion' });
-  const controles = h('div', { class: 'acciones' });
+  let previo = preludio.length - 1;
+  preparar(antes, false);
 
-  const explicar = (texto) => {
-    mensaje.textContent = texto;
-    return tiempoDeLectura(texto);
+  const tablero = new Tablero({ orientacion: ejercicio.color, alJugar: (jugada) => responder(jugada), etiqueta: 'Exercise board' });
+  const maestro = entrenador(numero ? FRASES.otra : FRASES.primera);
+  const controles = h('div', { class: 'acciones' });
+  const detalle = h('div', {});
+
+  const pista = boton('Hint', () => {
+    ayudado = true;
+    situar();
+    tablero.marcar(mejor.slice(0, 2), 'pista');
+    maestro.decir(FRASES.pista, 'pensando');
+  });
+  const rendirse = boton('Show me', () => {
+    registrar(false);
+    explicar(0);
+  });
+
+  const ofrecer = (principal, ...otros) => {
+    controles.replaceChildren(...presentes([principal, ...otros]));
+    principal.focus({ preventScroll: true });
   };
-  const senalar = () => {
-    if (paso !== 0 || recorrido === previa) return;
-    tablero.calificar(recorrido.pasos[0].uci, recorrido === castigo ? ejercicio.clase : 'mejor');
-    if (recorrido === castigo) tablero.flecha(mejor, 'ideal');
-  };
-  const recorrer = (linea, { hasta = linea.pasos.length, ...opciones }) => {
-    recorrido = linea;
-    paso = -1;
-    return tablero.reproducir(linea.fen, linea.pasos.slice(0, hasta), { ...opciones, alPaso: (i) => { paso = i; senalar(); } });
-  };
-  const mostrarFantasma = () => {
-    recorrido = ideal;
-    paso = -1;
+
+  function situar() {
+    previo = preludio.length - 1;
+    tablero.interrumpir();
     tablero.limpiar();
-    tablero.poner(ejercicio.antes);
-    tablero.fantasma(mejor);
-  };
-  const mover = (sentido) => {
-    if (juzgando) return;
-    const ultimo = recorrido.pasos.length - 1;
+    tablero.despacio(false);
+    tablero.poner(antes, llegada?.uci);
+    tablero.permitir(true);
+    controles.replaceChildren(pista, rendirse);
+  }
+
+  function recordar(sentido) {
+    previo = Math.min(preludio.length - 1, Math.max(-1, previo + sentido));
+    if (previo === preludio.length - 1) return situar();
     tablero.interrumpir();
     tablero.limpiar();
     tablero.permitir(false);
-    paso = Math.min(ultimo, Math.max(-1, paso + sentido));
-    if (!resuelto && paso === ultimo) {
-      if (preguntada) situar();
-      else preguntar();
-    } else if (recorrido === ideal && paso === -1) mostrarFantasma();
-    else {
-      tablero.poner(recorrido.pasos[paso]?.fen ?? recorrido.fen, recorrido.pasos[paso]?.uci);
-      senalar();
-    }
-  };
-  function situar() {
-    paso = previa.pasos.length - 1;
-    tablero.limpiar();
-    tablero.poner(ejercicio.antes);
-    tablero.permitir(true);
-  }
-  const saltarIntro = () => {
-    tablero.interrumpir();
-    preguntar();
-  };
-  const pista = h('button', { type: 'button', class: 'secundario', onclick: () => {
-    ayudado = true;
-    tablero.interrumpir();
-    situar();
-    tablero.marcar(mejor.slice(0, 2), 'pista');
-    explicar('Look at the marked piece. Where does it want to go?');
-  } }, 'Hint');
-  const rendirse = h('button', { type: 'button', class: 'secundario', onclick: () => resolver(false, 'Let\'s look at it together.') }, 'Show answer');
-
-  function preguntar() {
-    preguntada = true;
-    situar();
-    controles.replaceChildren(pista, rendirse);
-    explicar(`You have the ${ejercicio.color === 'w' ? 'white' : 'black'} pieces. You went wrong in this position. What do you play now?`);
+    return tablero.poner(preludio[previo]?.fen ?? ejercicio.inicio, preludio[previo]?.uci);
   }
 
-  async function responder({ uci, san }) {
-    if (ejercicio.aceptadas.includes(uci)) {
-      tablero.calificar(uci, uci === mejor ? 'mejor' : 'buena');
-      return resolver(!ayudado && intentos === 0, uci === mejor ? 'Exactly, that was it.' : 'Well done, that works too.');
-    }
-    let aceptada = false;
-    let clase = ejercicio.clase;
-    if (uci !== ejercicio.uci) {
-      const espera = setTimeout(() => { if (!resuelto) mensaje.textContent = 'Let me check that move.'; }, 200);
-      pista.disabled = true;
-      juzgando = true;
-      try {
-        ({ aceptada, clase } = await api('juzgar', { fen: ejercicio.antes, uci }));
-      } catch (fallo) {
-        if (resuelto) return undefined;
-        avisar(fallo.message);
-        tablero.poner(ejercicio.antes);
-        tablero.permitir(true);
-        return undefined;
-      } finally {
-        clearTimeout(espera);
-        pista.disabled = false;
-        juzgando = false;
-      }
-    }
-    if (!tablero.nodo.isConnected || resuelto) return undefined;
-    tablero.calificar(uci, clase);
-    if (aceptada) return resolver(!ayudado && intentos === 0, 'Well done, that works too.');
-    intentos += 1;
-    if (intentos >= INTENTOS) return resolver(false, 'Not that one either. Let\'s look at it together.');
-    const turno = tablero.interrumpir();
-    await explicar(uci === ejercicio.uci ? 'That is what you played in the game, and it cost you. Look for something else.' : `${san} loses ground. You have one try left.`);
-    if (resuelto || turno !== tablero.turno || !tablero.nodo.isConnected) return undefined;
-    situar();
-    return undefined;
-  }
-
-  const verPropia = () => {
-    mensaje.textContent = ejercicio.falla;
-    recorrer(castigo, { ritmo: 1100 });
-  };
-  const verIdeal = () => {
-    mensaje.textContent = ejercicio.correccion;
-    recorrer(ideal, { ritmo: 1100 });
-  };
-
-  async function resolver(acierto, frase) {
+  function registrar(acierto) {
     if (resuelto) return;
     resuelto = true;
-    juzgando = false;
-    recorrido = castigo;
-    paso = -1;
     tablero.permitir(false);
     anotar(acierto);
     api(`repaso/${usuario}`, { id: ejercicio.id, acierto }).catch((fallo) => avisar(fallo.message));
-    const continuar = h('button', { type: 'button', class: 'principal', onclick: () => { tablero.interrumpir(); siguiente(); } }, numero + 1 < total ? 'Next' : 'Finish');
-    controles.replaceChildren(continuar, h('button', { type: 'button', class: 'secundario', onclick: verPropia }, 'My move'), h('button', { type: 'button', class: 'secundario', onclick: verIdeal }, 'Best move'));
-    detalle.replaceChildren(h('dl', {},
-      h('dt', {}, 'What happened'), h('dd', {}, ejercicio.falla),
-      h('dt', {}, 'What was better'), h('dd', {}, ejercicio.correccion),
-      h('dt', {}, 'What it cost'), h('dd', {}, ejercicio.impacto),
-      h('dt', {}, 'Next time'), h('dd', {}, ejercicio.habito)),
-    enlace(`/game/${usuario}/${ejercicio.partida}?n=${ejercicio.n}`, { class: 'texto' }, 'See the full game'));
-    continuar.focus();
-    const inicio = tablero.interrumpir();
-    await explicar(frase);
-    if (inicio !== tablero.turno || !tablero.nodo.isConnected) return;
-    const repeticion = recorrer(castigo, { hasta: 3, ritmo: 1300 });
-    const turno = tablero.turno;
-    await Promise.all([explicar(ejercicio.falla), repeticion]);
-    if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
-    mostrarFantasma();
-    explicar(ejercicio.correccion);
+  }
+
+  const avanzar = () => boton(numero + 1 < total ? 'Next position' : 'Finish', () => {
+    tablero.interrumpir();
+    siguiente();
+  }, 'principal');
+
+  function explicar(cual) {
+    paso = Math.min(guion.length - 1, Math.max(0, cual));
+    const { linea, paso: i, texto } = guion[paso];
+    const ultimo = paso === guion.length - 1;
+    tablero.interrumpir();
+    tablero.limpiar();
+    tablero.despacio(true);
+    if (linea === 'ideal') {
+      tablero.poner(antes);
+      tablero.fantasma(mejor);
+    } else {
+      tablero.poner(castigo[i].fen, castigo[i].uci);
+      if (i === 0) tablero.calificar(castigo[0].uci, ejercicio.clase);
+    }
+    maestro.decir(texto);
+    ofrecer(ultimo ? avanzar() : boton('Next', () => explicar(paso + 1), 'principal'), paso > 0 && boton('Back', () => explicar(paso - 1)));
+    if (ultimo) mostrarDetalle();
+  }
+
+  function mostrarDetalle() {
+    detalle.replaceChildren(h('details', { class: 'mas' }, h('summary', {}, 'More detail'),
+      h('p', {}, ejercicio.falla), h('p', {}, ejercicio.correccion), h('p', {}, ejercicio.impacto),
+      enlace(`/game/${usuario}/${ejercicio.partida}?n=${ejercicio.n}`, { class: 'texto' }, 'See the full game')));
+  }
+
+  function acertar(uci) {
+    const exacta = uci === mejor;
+    registrar(!ayudado && intentos === 0);
+    maestro.decir(exacta ? FRASES.exacta : FRASES.buena, 'contento');
+    ofrecer(avanzar(), boton('Show me why', () => explicar(0)));
+  }
+
+  async function juzgar(uci) {
+    const espera = setTimeout(() => { if (!resuelto) maestro.decir(FRASES.revisando, 'pensando'); }, 200);
+    pista.disabled = true;
+    juzgando = true;
+    try {
+      return await api('juzgar', { fen: antes, uci });
+    } finally {
+      clearTimeout(espera);
+      pista.disabled = false;
+      juzgando = false;
+    }
+  }
+
+  async function responder({ uci }) {
+    if (ejercicio.aceptadas.includes(uci)) {
+      tablero.calificar(uci, uci === mejor ? 'mejor' : 'buena');
+      return acertar(uci);
+    }
+    let veredicto = { aceptada: false, clase: ejercicio.clase };
+    if (uci !== ejercicio.uci) {
+      try {
+        veredicto = await juzgar(uci);
+      } catch (fallo) {
+        if (resuelto || !tablero.nodo.isConnected) return undefined;
+        avisar(fallo.message);
+        maestro.decir(FRASES.primera);
+        return situar();
+      }
+    }
+    if (!tablero.nodo.isConnected || resuelto) return undefined;
+    tablero.calificar(uci, veredicto.clase);
+    if (veredicto.aceptada) return acertar(uci);
+    intentos += 1;
+    if (intentos >= INTENTOS) {
+      registrar(false);
+      maestro.decir(FRASES.agotada);
+      return ofrecer(boton('Show me', () => explicar(0), 'principal'));
+    }
+    maestro.decir(uci === ejercicio.uci ? FRASES.repetida : FRASES.casi);
+    return ofrecer(boton('Try again', situar, 'principal'), rendirse);
   }
 
   vista.replaceChildren(h('section', { class: 'leccion' },
     h('div', { class: 'leccion-tablero' }, tablero.nodo),
     h('div', { class: 'maestro' },
+      h('div', { class: 'pasos', role: 'img', 'aria-label': `Position ${numero + 1} of ${total}` }, Array.from({ length: total }, (_, i) => h('span', { class: i < numero ? 'hecho' : i === numero ? 'actual' : '' }))),
       h('h1', {}, textos.titulo),
-      h('div', { class: 'pasos', role: 'img', 'aria-label': `Exercise ${numero + 1} of ${total}` }, Array.from({ length: total }, (_, i) => h('span', { class: i < numero ? 'hecho' : i === numero ? 'actual' : '' }))),
-      mensaje, controles, detalle)));
+      maestro.nodo, controles, detalle,
+      h('p', { class: 'tenue' }, `You have the ${ejercicio.color === 'w' ? 'white' : 'black'} pieces. Your game against ${ejercicio.rival}, ${fecha(ejercicio.fecha)}.`))));
 
-  (async () => {
-    tablero.poner(ejercicio.inicio);
-    controles.replaceChildren(h('button', { type: 'button', class: 'secundario', onclick: saltarIntro }, 'Skip to the position'));
-    const turno = tablero.interrumpir();
-    await explicar(`${numero === 0 ? `${textos.apertura} ` : ''}Game against ${ejercicio.rival}. Watch how you got here.`);
+  controles.replaceChildren(pista, rendirse);
+  tablero.poner(preludio.at(-2)?.fen ?? ejercicio.inicio);
+  const turno = tablero.interrumpir();
+  pausa(LLEGADA_MS).then(() => {
     if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
-    if (await recorrer(previa, { ritmo: 800 })) preguntar();
-  })();
-  return mover;
+    tablero.despacio(true);
+    tablero.poner(antes, llegada?.uci);
+    tablero.permitir(true);
+  });
+
+  return (sentido) => {
+    if (juzgando) return;
+    if (!resuelto) recordar(sentido);
+    else if (paso >= 0 || sentido > 0) explicar(paso + sentido);
+  };
 }

@@ -273,9 +273,14 @@ export class Tablero {
     return this.turno;
   }
 
-  async reproducir(fen, pasos, { ritmo = 850, alPaso = () => {} } = {}) {
+  despacio(activo) {
+    this.nodo.classList.toggle('despacio', activo);
+  }
+
+  async reproducir(fen, pasos, { ritmo = 1700, alPaso = () => {} } = {}) {
     const turno = this.interrumpir();
     this.limpiar();
+    this.despacio(true);
     this.poner(fen);
     await pausa(quieto() ? 0 : 450);
     for (const [i, paso] of pasos.entries()) {
@@ -348,6 +353,7 @@ export class Tablero {
 
   jugar(jugada) {
     this.borrarNotas();
+    this.despacio(false);
     this.poner(jugada.after, jugada.lan);
     this.alJugar({ uci: jugada.lan, san: jugada.san, fen: jugada.after });
   }

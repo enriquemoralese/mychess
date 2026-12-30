@@ -1,0 +1,102 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { Chess } from 'chess.js';
+import { construirAnalisis } from '../lib/analisis.js';
+import { armarMision, armarPractica, comenzar, superar } from '../lib/mision.js';
+import { TEMAS } from '../lib/temas.js';
+import { presentes } from '../publico/js/dom.js';
+import { FRASES, cierre, destino, saludo } from '../publico/js/frases.js';
+
+const crudos = JSON.parse(await readFile(new URL('datos/demo.json', import.meta.url), 'utf8'));
+const demo = crudos.map(({ partida, evaluaciones }) => construirAnalisis(partida, evaluaciones));
+const jugadas = (cantidad, fase = 'medio') => Array.from({ length: cantidad }, () => ({ color: 'w', fase }));
+const partida = (n, temas = [], extra = {}) => ({
+  id: `p${n}`, fecha: n, color: 'w', rival: `rival${n}`, resultado: 0, jugadas: jugadas(20),
+  errores: temas.map(([tema, perdida], i) => ({ id: `p${n}-${i}`, partida: `p${n}`, tema, perdida })), ...extra,
+});
+const enCurso = (tema, desde) => ({ actual: { tema, desde }, logros: [] });
+
+test('la misión es el error que más derrotas explica, aunque otro sume más', () => {
+  const analisis = [partida(1, [['colgada', 30], ['peon', 25]]), partida(2, [['colgada', 30], ['peon', 25]]), partida(3, [['peon', 90]]), partida(4, [['peon', 95]], { resultado: 1 })];
+  const mision = armarMision(analisis, null, {});
+  assert.deepEqual([mision.tema, mision.etapa, mision.decisivas, mision.derrotas], ['colgada', 'practica', 2, 3]);
+  assert.equal(armarMision([partida(1)], null, {}), null);
+});
+
+test('la racha exige cinco partidas limpias seguidas y un error la reinicia', () => {
+  const limpias = (desde, cuantas) => Array.from({ length: cuantas }, (_, i) => partida(desde + i, [['peon', 20]]));
+  const ver = (analisis, fichas = {}) => armarMision(analisis, enCurso('colgada', 10), fichas);
+  assert.deepEqual([ver(limpias(11, 4)).etapa, ver(limpias(11, 4)).racha], ['juego', 4]);
+  assert.equal(ver(limpias(11, 5)).etapa, 'lograda');
+  assert.equal(ver(limpias(1, 10)).racha, 0);
+  const rota = [...limpias(11, 4), partida(15, [['colgada', 40]])];
+  assert.deepEqual([ver(rota).etapa, ver(rota).racha, ver(rota).fallo.rival], ['corregir', 0, 'rival15']);
+  assert.deepEqual(armarPractica(rota, enCurso('colgada', 10), {}).ejercicios.map(({ id }) => id), ['p15-0']);
+  assert.equal(ver(rota, { 'p15-0': {} }).etapa, 'juego');
+});
+
+test('corregir una partida con muchos errores termina tras una práctica', () => {
+  const analisis = [partida(11, [10, 50, 20, 40, 30].map((perdida) => ['colgada', perdida]))];
+  const estado = enCurso('colgada', 10);
+  const { ejercicios } = armarPractica(analisis, estado, {});
+  assert.deepEqual(ejercicios.map(({ perdida }) => perdida), [50, 40, 30]);
+  assert.equal(armarMision(analisis, estado, Object.fromEntries(ejercicios.map(({ id }) => [id, {}]))).etapa, 'juego');
+});
+
+test('un botón ausente no deja texto en la pantalla', async () => {
+  assert.deepEqual(presentes(['Next', false, null, undefined, ['Back']]), ['Next', 'Back']);
+  const codigo = await readFile(new URL('../publico/js/ejercicio.js', import.meta.url), 'utf8');
+  assert.match(codigo, /replaceChildren\(\.\.\.presentes\(\[principal, \.\.\.otros\]\)\)/);
+});
+
+test('una partida muy corta, o sin final en la misión de finales, no cuenta', () => {
+  const cortas = Array.from({ length: 5 }, (_, i) => partida(11 + i, [], { jugadas: jugadas(9) }));
+  assert.equal(armarMision(cortas, enCurso('colgada', 10), {}).racha, 0);
+  const conFinal = Array.from({ length: 5 }, (_, i) => partida(11 + i, [], { jugadas: jugadas(20, i % 2 ? 'final' : 'medio') }));
+  assert.equal(armarMision(conFinal, enCurso('final', 10), {}).racha, 2);
+});
+
+test('superar una misión pasa a la siguiente y solo se puede con la racha completa', () => {
+  const previas = [partida(1, [['colgada', 50]]), partida(2, [['colgada', 50]]), partida(3, [['peon', 30]])];
+  const estado = comenzar(null, 'colgada', 10);
+  assert.deepEqual(comenzar(estado, 'peon', 20), estado);
+  assert.deepEqual(superar(estado, previas, {}), estado);
+  const analisis = [...previas, ...Array.from({ length: 5 }, (_, i) => partida(11 + i))];
+  const superado = superar(estado, analisis, {});
+  assert.deepEqual(superado, { actual: null, logros: [{ tema: 'colgada', fecha: 15 }] });
+  assert.equal(armarMision(analisis, superado, {}).tema, 'peon');
+  const recaida = [...analisis, partida(20, [['colgada', 50]]), partida(21, [['colgada', 50]])];
+  assert.equal(armarMision(recaida, superado, {}).tema, 'colgada');
+});
+
+test('el entrenador habla en frases de 12 palabras o menos', () => {
+  const palabras = (texto) => texto.split(/\s+/).length;
+  const base = { decisivas: 0, derrotas: 15, revisadas: 30, racha: 0, total: 5, jugadas: 0, fallo: { rival: 'rival' } };
+  const estados = [{ etapa: 'practica' }, { etapa: 'practica', decisivas: 12 }, { etapa: 'juego' }, { etapa: 'juego', racha: 3 }, { etapa: 'juego', jugadas: 2 }, { etapa: 'corregir' }, { etapa: 'lograda' }];
+  const dichos = [
+    ...Object.values(FRASES), cierre(3, 3), cierre(1, 3),
+    ...Object.values(TEMAS).flatMap(({ regla, desliz }) => estados.map((estado) => saludo({ ...base, regla, desliz, ...estado }))),
+    ...demo.flatMap(({ errores }) => errores.flatMap(({ guion }) => guion.map(({ texto }) => texto))),
+  ];
+  assert.deepEqual(dichos.filter((texto) => palabras(texto) > 12), []);
+});
+
+test('cada paso de la explicación existe en la línea y termina en la mejor jugada', () => {
+  for (const error of demo.flatMap(({ errores }) => errores)) {
+    for (const { linea, paso } of error.guion) assert.ok(error[linea][paso], error.id);
+    assert.deepEqual([error.guion[0].texto, error.guion.at(-1).linea], [`You played ${error.san}.`, 'ideal']);
+    if (!error.guion.at(-1).texto.includes('to safety')) continue;
+    const [{ uci, fen }] = error.ideal;
+    assert.ok(new Chess(fen).moves({ verbose: true }).every(({ to }) => to !== uci.slice(2, 4)), error.id);
+  }
+});
+
+test('la siguiente parada es la centena que sigue', () => {
+  assert.deepEqual([409, 499, 500, 1198].map(destino), [500, 500, 600, 1200]);
+});
+
+test('una repetición solo avanza cuando el alumno lo pide', async () => {
+  const codigo = await readFile(new URL('../publico/js/ejercicio.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(codigo, /reproducir\(|setInterval/);
+});
