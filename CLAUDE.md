@@ -4,7 +4,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 
 - `juez.js` evalúa todas las respuestas posibles de un ejercicio antes de que el alumno mueva, para contestar sin espera.
 - `chesscom.js` descarga en serie y con cliente identificado. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
-- `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `mision.js` elige la única meta vigente y cuenta la racha; `repaso.js` espacia los ejercicios.
+- `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `habilidades.js` compara por cantidad de partidas con cada rango; `mision.js` elige la única meta vigente y cuenta la racha; `repaso.js` espacia los ejercicios.
 - `datos/<usuario>/crudo` guarda la evaluación del motor y `partidas` el análisis derivado. Al cambiar temas, umbrales o textos, sube `VERSION` en `analisis.js`: se reconstruye al arrancar el servidor, sin volver a evaluar.
 - La app está en inglés (interfaz, explicaciones y notación); el código, las pruebas y estos documentos, en español.
 - Probabilidad de ganar y precisión usan las fórmulas públicas de Lichess. La precisión sale más alta que la de Chess.com.
@@ -20,6 +20,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Movimientos, selección, pista y destino del fantasma se resaltan en amarillo; el rojo solo marca errores | `pruebas/calificaciones.test.js` |
 | El entrenador habla en frases de 12 palabras o menos | `pruebas/mision.test.js` |
 | Una sola misión a la vez: el error que más derrotas explica. Un botón principal por pantalla y repeticiones al ritmo del alumno | `pruebas/mision.test.js` y aprobación visual |
+| Sin nivel de Elo por habilidad: con 30 partidas el error es de cientos de puntos. Se compara contra el rango propio y solo se afirma una diferencia clara. Los rangos son promedios de 472 partidas públicas de 10 minutos, sin nombres | `pruebas/habilidades.test.js` |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
 | Toda jugada tiene calificación con insignia, y la portada solo usa partidas legales evaluadas por el motor | `pruebas/calificaciones.test.js` |
 | Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas y símbolos propios. El tablero verde y crema lo eligió Enrique; sin arte copiado de Chess.com | Aprobación visual |

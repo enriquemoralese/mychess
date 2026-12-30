@@ -54,6 +54,20 @@ function extremos(usuario, panel) {
   ];
 }
 
+const VEREDICTOS = { mejor: 'Better than your level', normal: 'Typical for your level', peor: 'Behind your level', pocas: 'Play 10 games to compare' };
+
+function habilidades({ habilidades: { lista, rangos, partidas: total } }) {
+  const nombres = ['You', ...rangos];
+  const renglon = (valor, i) => h('div', { class: `renglon serie-${i}` }, h('span', { class: 'oculto' }, nombres[i]), barra(valor / 100), h('span', { class: 'valor' }, `${valor}%`));
+  return seccion('Your skills', `Games with at least one slip, out of ${total}. Shorter is better.`,
+    rangos.length > 0 && h('p', { class: 'leyenda-series tenue' }, nombres.map((nombre, i) => h('span', { class: `serie-${i}` }, h('i', {}), i ? `Players ${nombre}` : nombre))),
+    h('ul', { class: 'habilidades' }, lista.map(({ nombre, resumen: que, porcentaje, otros, veredicto, fallidas, partidas: contadas }) => h('li', {},
+      h('div', {}, h('h3', {}, nombre), h('p', { class: 'tenue' }, que)),
+      h('div', { class: 'grupo', title: `${fallidas} of ${contadas} games` }, porcentaje === null ? h('p', { class: 'tenue' }, 'No games yet') : [porcentaje, ...otros].map(renglon)),
+      h('p', { class: `veredicto ${veredicto ?? ''}` }, veredicto ? VEREDICTOS[veredicto] : 'No comparison')))),
+    rangos.length > 0 && h('p', { class: 'tenue nota-pie' }, 'Ranges come from public 10 minute games on Chess.com. Endgame counts only games that got that far. It has no comparison because those slips did not change with rating.'));
+}
+
 function cuando({ contexto }) {
   const { fases, reloj, prisa } = contexto;
   const filas = [
@@ -82,7 +96,7 @@ export async function verPanel(vista, { partes: [usuario], ir }) {
     await ir(`/panel/${usuario}`);
     return;
   }
-  vista.replaceChildren(...[resumen(usuario, panel),
+  vista.replaceChildren(...[resumen(usuario, panel), habilidades(panel),
     h('div', { class: 'dos' }, seccion('Your progress', `Your ${RITMOS[panel.ritmo]} rating.`, lineaRating(panel.serie, RITMOS[panel.ritmo])), cuando(panel)),
     panel.fugas.length > 0 && fugas(usuario, panel), ...extremos(usuario, panel), aperturas(panel), partidas(usuario, panel)].filter(Boolean));
 }

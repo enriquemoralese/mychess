@@ -156,6 +156,14 @@ button:disabled { opacity: .5; cursor: default; }
 .fugas li { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 176px auto; gap: 32px; align-items: center; }
 .fuga-dato { display: flex; align-items: center; gap: 14px; }
 .fugas strong, .tasas strong { font-size: 22px; line-height: 1; min-width: 2.2em; font-variant-numeric: tabular-nums; }
+.habilidades { list-style: none; padding: 0; display: grid; gap: 30px; }
+.habilidades li { display: grid; grid-template-columns: 250px minmax(0, 1fr) 190px; gap: 32px; align-items: center; }
+.grupo { display: grid; gap: 5px; } .renglon { display: flex; align-items: center; gap: 12px; }
+.renglon .barra-dato > div { background: var(--serie); } .valor { width: 3em; font-size: 14px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.serie-0 { --serie: var(--acento); } .serie-1 { --serie: #a5a19d; } .serie-2 { --serie: #6b6561; } .serie-0 .valor { color: var(--tinta); font-weight: 600; }
+.leyenda-series { display: flex; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 24px; } .leyenda-series span { display: flex; align-items: center; gap: 8px; } .leyenda-series i { width: 12px; height: 12px; border-radius: 3px; background: var(--serie); }
+.veredicto { color: var(--suave); } .veredicto.mejor { color: var(--acento-claro); font-weight: 600; } .veredicto.peor { color: var(--tinta); font-weight: 600; }
+.nota-pie { margin-top: 28px; }
 .momentos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
 .momento { display: grid; gap: 8px; align-content: start; }
 .momento a { display: block; margin-bottom: 8px; }
@@ -218,6 +226,7 @@ td { white-space: nowrap; }
   .dos { gap: 0; } .leccion { gap: 28px; }
   .fugas li { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 20px; } .fuga-dato { grid-column: 1 / -1; grid-row: 2; }
   .fuga-nombre { grid-column: 1 / -1; }
+  .habilidades li { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .momentos { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
 }
 @media (max-width: 600px) {
