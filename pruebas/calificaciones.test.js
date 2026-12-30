@@ -67,7 +67,7 @@ test('el peón parpadea, mira a los lados y brinca, salvo si se pidió menos mov
   assert.match(estilo, /prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
 });
 
-test('My chess dice de quién es el análisis', async () => {
+test('My stats dice de quién es el análisis', async () => {
   const codigo = await readFile(new URL('../publico/js/panel.js', import.meta.url), 'utf8');
-  assert.match(codigo, /'My chess'\), h\('p', \{ class: 'de-quien' \}, panel\.usuario\)/);
+  assert.match(codigo, /'My stats'\), h\('p', \{ class: 'de-quien' \}, panel\.usuario\)/);
 });

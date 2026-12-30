@@ -64,7 +64,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     }
     panel.replaceChildren(jugada
       ? h('p', {}, `${jugada.san}, ${jugada.color === partida.color ? 'your move' : `played by ${partida.rival}`}: ${CLASES[jugada.clase].nombre}.${mejorDe(jugada)}`)
-      : h('p', {}, partida.errores.length ? 'Use the arrow keys to move through the game. Right-click to mark a square, or drag to draw an arrow.' : 'Clean game: Rook found no mistakes of yours.'));
+      : h('p', {}, partida.errores.length ? 'Use the arrow keys to move through the game. Right-click to mark a square, or drag to draw an arrow.' : 'Clean game: MyChess found no mistakes of yours.'));
   }
 
   const saltar = (sentido) => {
@@ -86,7 +86,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     h('div', { class: 'maestro' },
       enlace(`/panel/${usuario}`, { class: 'texto' }, 'Back to panel'),
       h('h1', {}, `${RESULTADOS[partida.resultado]} against ${partida.rival}`),
-      h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. Rook accuracy ${partida.precision}.`),
+      h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. MyChess accuracy ${partida.precision}.`),
       panel,
       h('div', { class: 'mandos' },
         h('button', { type: 'button', 'aria-label': 'Previous move', onclick: () => ir(actual - 1) }, '←'),

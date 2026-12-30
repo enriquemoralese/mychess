@@ -13,7 +13,7 @@ function servicio(respuestas) {
   const buscar = async (url, opciones) => {
     activas += 1;
     assert.equal(activas, 1, 'las consultas van en serie');
-    assert.match(opciones.headers['User-Agent'], /rook/);
+    assert.match(opciones.headers['User-Agent'], /mychess/);
     pedidas.push(url.split('/games/')[1]);
     await new Promise((resolver) => setTimeout(resolver, 2));
     activas -= 1;

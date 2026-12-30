@@ -1,4 +1,4 @@
-# Rook
+# MyChess
 
 Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfaz en `publico/` con módulos nativos y sin compilación.
 

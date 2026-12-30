@@ -12,7 +12,7 @@ let base;
 let ahora = Date.parse('2026-12-29T12:00:00Z');
 
 before(async () => {
-  datos = await mkdtemp(join(tmpdir(), 'rook-prueba-'));
+  datos = await mkdtemp(join(tmpdir(), 'mychess-prueba-'));
   servidor = crearServidor({ datos, reloj: () => ahora, buscar: async () => Response.json({}, { status: 404 }) });
   await new Promise((resolver) => servidor.listen(0, '127.0.0.1', resolver));
   base = `http://127.0.0.1:${servidor.address().port}`;

@@ -21,7 +21,7 @@ function ir(ruta) {
 function pintarBarra(pantalla, usuario) {
   const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': pantalla === nombre && 'page' }, texto);
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'Rook, home' }, pieza('w', 'r'), 'Rook'), h('nav', {}, liga('panel', 'Today'), liga('chess', 'My chess'))]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Today'), liga('chess', 'My stats'))]
     : []));
 }
 

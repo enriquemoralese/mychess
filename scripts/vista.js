@@ -12,7 +12,7 @@ const { construirAnalisis } = await cargar('lib/analisis.js');
 
 const crudos = JSON.parse(await readFile(new URL('../pruebas/datos/demo.json', import.meta.url), 'utf8'));
 const servidor = crearServidor({
-  datos: await mkdtemp(join(tmpdir(), 'rook-vista-')),
+  datos: await mkdtemp(join(tmpdir(), 'mychess-vista-')),
   reloj: () => Date.parse('2026-12-29T12:00:00Z'),
   buscar: async () => Response.json({}, { status: 503 }),
 });

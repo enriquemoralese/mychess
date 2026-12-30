@@ -187,9 +187,9 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const puerto = Number(process.env.PUERTO) || 4321;
-  const servidor = crearServidor({ datos: process.env.ROOK_DATOS ?? join(AQUI, 'datos') });
+  const servidor = crearServidor({ datos: process.env.MYCHESS_DATOS ?? join(AQUI, 'datos') });
   for (const usuario of await servidor.almacen.usuarios()) await servidor.entrenador.vigentes(usuario).catch(console.error);
-  servidor.listen(puerto, '127.0.0.1', () => console.log(`Rook is running at http://localhost:${puerto}`));
+  servidor.listen(puerto, '127.0.0.1', () => console.log(`MyChess is running at http://localhost:${puerto}`));
   for (const senal of ['SIGINT', 'SIGTERM']) {
     process.on(senal, () => {
       servidor.close();

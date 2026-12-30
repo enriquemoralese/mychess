@@ -35,7 +35,7 @@ export async function verInicio(vista, { ir }) {
   const recientes = h('div', { class: 'recientes' });
   vista.replaceChildren(h('section', { class: 'inicio' },
     h('div', { class: 'inicio-texto' },
-      h('h1', {}, 'Rook'),
+      h('h1', {}, 'MyChess'),
       h('p', { class: 'lema' }, 'Stop losing the same way.'),
       formulario, recientes),
     h('div', { class: 'inicio-tablero' }, tablero.nodo, pie)));

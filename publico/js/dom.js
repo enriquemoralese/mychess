@@ -48,7 +48,7 @@ export async function api(ruta, cuerpo) {
   try {
     respuesta = await fetch(`/api/${ruta}`, cuerpo && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) });
   } catch {
-    throw new Error('Rook isn\'t responding. Check that it is still running in the terminal.');
+    throw new Error('MyChess isn\'t responding. Check that it is still running in the terminal.');
   }
   const datos = await respuesta.json();
   if (!respuesta.ok) throw new Error(datos.error);
