@@ -12,7 +12,7 @@ function resumen(usuario, panel) {
     h('dl', { class: 'cifras' },
       cifra(panel.rating ?? 'No data', `${RITMOS[panel.ritmo]} rating`),
       cifra(`${panel.marca.ganadas}–${panel.marca.tablas}–${panel.marca.perdidas}`, 'won, drawn, lost'),
-      cifra(panel.precision, 'MyChess accuracy', 'Our own 0 to 100 scale. It usually runs higher than Chess.com.'),
+      cifra(panel.precision, 'accuracy', 'Our own 0 to 100 scale. It usually runs higher than Chess.com.'),
       cifra(`${panel.repaso.dominados}/${panel.repaso.total}`, 'mistakes mastered')),
     panel.repaso.pendientes > 0 && enlace(`/review/${usuario}`, { class: 'secundario' }, `Review ${plural(panel.repaso.pendientes, 'mistake', 'mistakes')}`));
 }

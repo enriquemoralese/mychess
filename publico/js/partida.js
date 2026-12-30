@@ -86,7 +86,7 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     h('div', { class: 'maestro' },
       enlace(`/panel/${usuario}`, { class: 'texto' }, 'Back to panel'),
       h('h1', {}, `${RESULTADOS[partida.resultado]} against ${partida.rival}`),
-      h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. MyChess accuracy ${partida.precision}.`),
+      h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. Accuracy ${partida.precision}.`),
       panel,
       h('ol', { class: 'jugadas' }, pares.map((par) => h('li', {}, par))),
       h('div', { class: 'mandos' },
