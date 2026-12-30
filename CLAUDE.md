@@ -15,7 +15,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 |---|---|
 | Las explicaciones solo afirman hechos comprobables en el tablero o en la línea del motor | `pruebas/explicar.test.js` |
 | Solo acceso local y sin salir de `publico/` | `pruebas/servidor.test.js` |
-| Una partida guardada no se vuelve a analizar: cada revisión solo lee las nuevas. Today y My stats revisan solas al abrir y al volver a la pestaña, con 2 minutos de descanso | `pruebas/novedades.test.js` |
+| Una partida guardada no se vuelve a analizar: cada revisión solo lee las nuevas. Training y My stats revisan solas al abrir y al volver a la pestaña, con 2 minutos de descanso | `pruebas/novedades.test.js` |
 | Consultas a Chess.com en serie | `pruebas/chesscom.test.js` |
 | Ningún texto visible en español | `pruebas/idioma.test.js` |
 | Movimientos, selección, pista y destino del fantasma se resaltan en amarillo; el rojo solo marca errores | `pruebas/calificaciones.test.js` |

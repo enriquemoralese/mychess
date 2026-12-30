@@ -30,7 +30,7 @@ export async function verRepaso(vista, { partes: [usuario], alSalir }) {
   const { ejercicios } = await api(`repaso/${usuario}`);
   if (!ejercicios.length) {
     vista.replaceChildren(h('section', { class: 'espera' }, h('h1', {}, 'All caught up'), h('p', { class: 'lema' }, 'Your exercises come back on their own when it is time to remember them.'),
-      h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Today'))));
+      h('div', { class: 'acciones' }, enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Training'))));
     return;
   }
   await correr(vista, usuario, ejercicios, { alSalir, titulo: 'Review', regla: null });
@@ -79,7 +79,7 @@ function terminar(usuario, { alTerminar, regla }, frase) {
         seguir.disabled = false;
       }
     }, 'principal')
-    : enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Today');
+    : enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Training');
   return h('section', { class: 'final' }, entrenador(frase, 'contento').nodo,
     regla && h('div', { class: 'recuerdo' }, h('p', { class: 'entradilla' }, 'In your next game'), h('h1', {}, regla)),
     h('div', { class: 'acciones' }, seguir));
