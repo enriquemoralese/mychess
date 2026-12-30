@@ -1,5 +1,5 @@
 import { Chess } from '/chess.js';
-import { api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
+import { alFlechear, api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
 import { FRASES } from './frases.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
@@ -38,6 +38,8 @@ function linea(fen, pasos) {
 
 export async function verAcertijos(vista, contexto) {
   const [usuario] = contexto.partes;
+  let mover = () => {};
+  contexto.alSalir(alFlechear((sentido) => mover(sentido)));
   const marca = api(`cuenta/${usuario}`).then((cuenta) => cuenta?.mejorAcertijos ?? null, () => null);
 
   async function cargar(azar) {
@@ -63,6 +65,11 @@ export async function verAcertijos(vista, contexto) {
     const total = Math.ceil(pasos.length / 2);
     let indice = 0;
     let terminado = false;
+    let jugadas = pasos;
+    let posicion = 0;
+    let fallada = false;
+    let esperando = false;
+    let cerrarMuestra = null;
 
     const tablero = new Tablero({ orientacion: color, alJugar: (jugada) => responder(jugada), etiqueta: 'Puzzle board' });
     const maestro = entrenador(total > 1 ? 'Find the best moves. I will answer each one.' : 'One move solves it. Can you find it?');
@@ -90,13 +97,37 @@ export async function verAcertijos(vista, contexto) {
       avance.setAttribute('aria-label', terminado ? 'Puzzle finished' : `Your move ${hechas + 1} of ${total}`);
     }
 
-    function situar() {
+    function colocar(cual) {
+      posicion = cual;
       tablero.interrumpir();
       tablero.limpiar();
       tablero.despacio(false);
-      tablero.poner(indice ? pasos[indice - 1].fen : fen, indice ? pasos[indice - 1].uci : null);
-      tablero.permitir(true);
+      tablero.poner(cual ? jugadas[cual - 1].fen : fen, cual ? jugadas[cual - 1].uci : null);
+      tablero.permitir(!terminado && cual === indice);
+    }
+
+    function situar() {
+      fallada = false;
+      colocar(indice);
       ofrecer(pista, rendirse);
+    }
+
+    function reintentar() {
+      situar();
+      maestro.decir('Look again. You can do it.');
+    }
+
+    function recorrer(sentido) {
+      if (esperando) return;
+      if (fallada) {
+        if (sentido < 0) reintentar();
+        return;
+      }
+      const nueva = Math.min(terminado ? jugadas.length : indice, Math.max(0, posicion + sentido));
+      if (nueva === posicion) return;
+      colocar(nueva);
+      if (nueva % 2 === 1) tablero.calificar(jugadas[nueva - 1].uci, 'mejor');
+      cerrarMuestra?.();
     }
 
     function terminar() {
@@ -108,6 +139,7 @@ export async function verAcertijos(vista, contexto) {
 
     const otro = () => {
       const siguiente = boton('Another puzzle', async () => {
+        cerrarMuestra = null;
         siguiente.disabled = true;
         ofrecer(siguiente);
         tablero.interrumpir();
@@ -129,6 +161,7 @@ export async function verAcertijos(vista, contexto) {
     const repetir = () => boton('Solve it again', () => {
       indice = 0;
       terminado = false;
+      jugadas = pasos;
       solucion.hidden = true;
       pintarAvance();
       situar();
@@ -141,28 +174,36 @@ export async function verAcertijos(vista, contexto) {
       maestro.decir('Watch the answer.', 'pensando');
       const siguiente = otro();
       ofrecer(siguiente);
+      fallada = false;
+      posicion = desde;
+      cerrarMuestra = () => {
+        cerrarMuestra = null;
+        maestro.decir('That was the answer. Want to try it?');
+        ofrecer(siguiente, repetir());
+      };
       const completo = await tablero.reproducir(desde ? pasos[desde - 1].fen : fen, pasos.slice(desde), {
-        alPaso: (i, paso) => { if (i % 2 === 0) tablero.calificar(paso.uci, 'mejor'); },
+        alPaso: (i, paso) => {
+          posicion = desde + i + 1;
+          if (i % 2 === 0) tablero.calificar(paso.uci, 'mejor');
+        },
       });
-      if (!completo || siguiente.disabled) return;
-      maestro.decir('That was the answer. Want to try it?');
-      ofrecer(siguiente, repetir());
+      if (completo) cerrarMuestra?.();
     }
 
     async function responder({ uci, fen: resultante }) {
       const esperada = uci === pasos[indice].uci;
       const mate = new Chess(resultante).isCheckmate();
       if (!esperada && !mate) {
+        fallada = true;
         tablero.calificar(uci, 'error');
         maestro.decir('Not quite. Try again.');
-        ofrecer(boton('Try again', () => {
-          situar();
-          maestro.decir('Look again. You can do it.');
-        }, 'principal'), rendirse);
+        ofrecer(boton('Try again', reintentar, 'principal'), rendirse);
         return;
       }
       tablero.calificar(uci, 'mejor');
       if (mate || indice === pasos.length - 1) {
+        jugadas = [...pasos.slice(0, indice), { uci, fen: resultante }];
+        posicion = jugadas.length;
         terminar();
         maestro.decir(esperada ? 'Solved! Nice work.' : 'Checkmate! That solves it too.', 'contento');
         ofrecer(otro(), repetir());
@@ -170,14 +211,17 @@ export async function verAcertijos(vista, contexto) {
       }
       const respuesta = pasos[indice + 1];
       maestro.decir('Yes! Keep going.', 'contento');
+      esperando = true;
       pista.disabled = true;
       rendirse.disabled = true;
       const turno = tablero.interrumpir();
       await pausa(RESPUESTA_MS);
+      esperando = false;
       pista.disabled = false;
       rendirse.disabled = false;
       if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
       indice += 2;
+      posicion = indice;
       pintarAvance();
       tablero.despacio(true);
       tablero.quitarCalificacion();
@@ -208,6 +252,7 @@ export async function verAcertijos(vista, contexto) {
     });
     pintarAvance();
     situar();
+    mover = recorrer;
   }
 
   await cargar(false);
