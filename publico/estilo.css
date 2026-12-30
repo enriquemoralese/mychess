@@ -132,8 +132,12 @@ button:disabled { opacity: .5; cursor: default; }
 .entrenador { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 22px; align-items: end; }
 .peon { width: 92px; height: 106px; } .peon .dibujo { padding: 0; }
 .ojos path { fill: none; stroke: #14180f; stroke-width: 3.8; stroke-linecap: round; }
-.ojos { transform-origin: 50px 37px; animation: parpadeo 5s infinite; }
-@keyframes parpadeo { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(.1); } }
+.ojos { transform-origin: 50px 37px; animation: parpadeo 4.6s infinite; }
+.mirada { animation: mirada 9s ease-in-out infinite; }
+.peon .dibujo { transform-origin: 50% 100%; animation: brinco 13s ease-out infinite; }
+@keyframes parpadeo { 0%, 40%, 46%, 88%, 92%, 96%, 100% { transform: none; } 43%, 90%, 94% { transform: scaleY(.2); } }
+@keyframes mirada { 0%, 16%, 44%, 62%, 90%, 100% { transform: none; } 20%, 40% { transform: translateX(-4px); } 66%, 86% { transform: translateX(4px); } }
+@keyframes brinco { 0%, 93%, 100% { transform: none; } 94% { transform: scale(1.07, .9); } 96% { transform: translateY(-18%) scale(.95, 1.06); } 98% { transform: scale(1.06, .92); } }
 .globo { position: relative; align-self: center; justify-self: start; min-height: 64px; display: flex; align-items: center; padding: 14px 20px; border-radius: 14px; background: var(--clara); color: #14180f; font-size: 20px; font-weight: 500; line-height: 1.35; }
 .globo::before { content: ""; position: absolute; left: -9px; bottom: 20px; border: solid transparent; border-width: 8px 10px 8px 0; border-right-color: var(--clara); }
 .final { padding: 12vh 0; display: grid; gap: 40px; max-width: 760px; margin: 0 auto; }
@@ -141,6 +145,8 @@ button:disabled { opacity: .5; cursor: default; }
 .mas { color: var(--suave); } .mas summary { cursor: pointer; width: fit-content; } .mas summary:hover { color: var(--tinta); } .mas > :not(summary) { margin-top: 12px; }
 .entradilla { font-size: 20px; color: var(--suave); }
 .pie-tablero { margin-top: 14px; font: 500 20px/1.4 var(--titulo); min-height: 2.8em; }
+.titular { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.de-quien { color: var(--suave); font: 500 clamp(24px, 2.6vw, 34px)/1.2 var(--titulo); overflow-wrap: anywhere; }
 .cabecera { display: grid; gap: 28px; justify-items: start; padding: 32px 0 56px; }
 .cifras { display: grid; grid-template-columns: repeat(4, auto); gap: 32px; margin-top: 28px; }
 .cifras div { display: flex; flex-direction: column; }

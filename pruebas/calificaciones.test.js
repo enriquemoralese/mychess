@@ -57,3 +57,17 @@ test('el rojo del tablero queda para los errores: los movimientos se resaltan en
     assert.match(reglas[0], /var\(--resalte\)/, nombre);
   }
 });
+
+test('el peón parpadea, mira a los lados y brinca, salvo si se pidió menos movimiento', async () => {
+  const estilo = await readFile(new URL('../publico/estilo.css', import.meta.url), 'utf8');
+  for (const nombre of ['parpadeo', 'mirada', 'brinco']) {
+    assert.match(estilo, new RegExp(`animation: ${nombre} `), nombre);
+    assert.match(estilo, new RegExp(`@keyframes ${nombre} `), nombre);
+  }
+  assert.match(estilo, /prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
+});
+
+test('My chess dice de quién es el análisis', async () => {
+  const codigo = await readFile(new URL('../publico/js/panel.js', import.meta.url), 'utf8');
+  assert.match(codigo, /'My chess'\), h\('p', \{ class: 'de-quien' \}, panel\.usuario\)/);
+});

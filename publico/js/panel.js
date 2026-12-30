@@ -7,7 +7,7 @@ const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'da
 const RESULTADOS = { 1: 'Won', 0.5: 'Draw', 0: 'Lost' };
 
 function resumen(usuario, panel) {
-  return h('section', { class: 'cabecera' }, h('h1', {}, 'My chess'),
+  return h('section', { class: 'cabecera' }, h('div', { class: 'titular' }, h('h1', {}, 'My chess'), h('p', { class: 'de-quien' }, panel.usuario)),
     h('dl', { class: 'cifras' },
       cifra(panel.rating ?? 'No data', `${RITMOS[panel.ritmo]} rating`),
       cifra(`${panel.marca.ganadas}–${panel.marca.tablas}–${panel.marca.perdidas}`, 'won, drawn, lost'),
