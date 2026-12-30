@@ -82,7 +82,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       const limite = Math.min(100, Math.max(5, Number(cuerpo.limite) || 30));
       const pgn = typeof cuerpo.pgn === 'string' && cuerpo.pgn.trim() ? cuerpo.pgn : null;
       if (pgn && ['descargando', 'analizando'].includes(entrenador.estado(usuario).etapa)) throw new ErrorHttp(409, 'An analysis is already running. Import the file when it finishes.');
-      entrenador.iniciar(usuario, { limite, pgn });
+      entrenador.iniciar(usuario, { limite, pgn, soloNuevas: !pgn && cuerpo.limite === undefined });
       return entrenador.estado(usuario);
     },
     'GET estado': async ([usuario]) => entrenador.estado(exigirUsuario(usuario)),

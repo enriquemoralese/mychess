@@ -1,5 +1,6 @@
 import { api, enlace, fecha, h, plural } from './dom.js';
 import { barra, enlacePartida, lineaRating, signo } from './graficas.js';
+import { vigilarPartidas } from './novedades.js';
 import { Tablero } from './tablero.js';
 
 const FASES = { apertura: 'Opening', medio: 'Middlegame', final: 'Endgame' };
@@ -90,12 +91,17 @@ const partidas = (usuario, { partidas: lista }) => seccion('Your games', null, t
     h('td', {}, enlace(`/game/${usuario}/${partida.id}`, {}, partida.rival), h('span', { class: 'tenue' }, ` ${partida.ratingRival ?? ''}`)),
     h('td', {}, signo(partida.resultado), RESULTADOS[partida.resultado]), h('td', {}, partida.apertura), h('td', {}, partida.precision.toFixed(1)), h('td', {}, String(partida.errores)), h('td', {}, fecha(partida.fecha))))));
 
-export async function verPanel(vista, { partes: [usuario], ir }) {
-  const panel = await api(`panel/${usuario}`);
-  if (!panel.partidas.length) {
-    await ir(`/panel/${usuario}`);
-    return;
-  }
+export async function verPanel(vista, { partes: [usuario], ir, alSalir }) {
+  const pintar = async () => {
+    const panel = await api(`panel/${usuario}`);
+    if (panel.partidas.length) pintarPanel(vista, usuario, panel);
+    return panel.partidas.length > 0;
+  };
+  if (!(await pintar())) await ir(`/panel/${usuario}`);
+  else if (vista.isConnected) vigilarPartidas(usuario, { alSalir, alLlegar: pintar });
+}
+
+function pintarPanel(vista, usuario, panel) {
   vista.replaceChildren(...[resumen(usuario, panel), habilidades(panel),
     h('div', { class: 'dos' }, seccion('Your progress', `Your ${RITMOS[panel.ritmo]} rating.`, lineaRating(panel.serie, RITMOS[panel.ritmo])), cuando(panel)),
     panel.fugas.length > 0 && fugas(usuario, panel), ...extremos(usuario, panel), aperturas(panel), partidas(usuario, panel)].filter(Boolean));

@@ -1,18 +1,12 @@
 import { api, avisar, enlace, h, pausa } from './dom.js';
 import { destino, motivo, saludo } from './frases.js';
 import { barra } from './graficas.js';
+import { EN_CURSO, trabajando, vigilarPartidas } from './novedades.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
 
-const TRABAJANDO = new Set(['descargando', 'analizando']);
 const PRIMERAS = 8;
-const DESCANSO_MS = 60_000;
-const revisados = new Map();
-
-async function buscarPartidas(usuario) {
-  revisados.set(usuario, Date.now());
-  await api('analizar', { usuario });
-}
+const RECIEN_MS = 10_000;
 
 async function animarEjemplo(tablero, pie, { antes, castigo, ideal, guion, rival }) {
   const jugadas = guion.filter(({ linea }) => linea === 'castigo');
@@ -98,53 +92,31 @@ const espera = (frase, estado) => h('section', { class: 'final' }, entrenador(fr
   h('div', { class: 'avance' }, barra(estado.avance / 100, 'viva'), h('span', { class: 'tenue' }, estado.total ? `${estado.hechas} of ${estado.total} games` : 'Downloading')));
 
 export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
-  let ocupado = false;
-  let mostrada = null;
+  let mostrada = false;
+  let revisar = null;
 
   const pintar = async () => {
     const panel = await api(`panel/${usuario}`);
     if (!panel.partidas.length) return false;
-    mostrada = panel.mision?.etapa ?? 'limpia';
-    vista.replaceChildren(await pintarHoy(usuario, panel, { revisar: () => revisar(true), repintar: pintar }));
+    mostrada = true;
+    vista.replaceChildren(await pintarHoy(usuario, panel, { revisar: () => (revisar ? revisar() : avisar(EN_CURSO)), repintar: pintar }));
     return true;
   };
 
-  async function seguir({ avisarFallo }) {
-    if (ocupado) return;
-    ocupado = true;
-    try {
-      while (vista.isConnected) {
-        const estado = await api(`estado/${usuario}`);
-        if (!TRABAJANDO.has(estado.etapa)) {
-          if (estado.etapa === 'error' && avisarFallo) avisar(estado.error);
-          if (!(await pintar())) vista.replaceChildren(vacio(usuario, estado, ir));
-          return;
-        }
-        if (!mostrada && !(estado.hechas >= PRIMERAS && (await pintar()))) vista.replaceChildren(espera(estado.etapa === 'descargando' ? 'Give me a moment. I am getting your games.' : 'I am reading your games, one move at a time.', estado));
-        await pausa(1500);
+  while (vista.isConnected) {
+    const estado = await api(`estado/${usuario}`);
+    if (!trabajando(estado) || estado.soloNuevas) {
+      if (await pintar()) {
+        if (estado.etapa === 'error' && !estado.soloNuevas && Date.now() - estado.terminado < RECIEN_MS) avisar(estado.error);
+        break;
       }
-    } finally {
-      ocupado = false;
+      vista.replaceChildren(vacio(usuario, estado, ir));
+      return;
     }
+    if (!mostrada && !(estado.hechas >= PRIMERAS && (await pintar()))) vista.replaceChildren(espera(estado.etapa === 'descargando' ? 'Give me a moment. I am getting your games.' : 'I am reading your games, one move at a time.', estado));
+    await pausa(1500);
   }
-
-  async function revisar(pedido) {
-    try {
-      await buscarPartidas(usuario);
-      if (pedido) avisar('Checking your latest games.');
-      await seguir({ avisarFallo: pedido });
-    } catch (fallo) {
-      if (pedido) avisar(fallo.message);
-    }
-  }
-
-  const alVolver = () => {
-    if (document.visibilityState === 'visible' && ['juego', 'corregir'].includes(mostrada) && Date.now() - (revisados.get(usuario) ?? 0) > DESCANSO_MS) revisar(false);
-  };
-  document.addEventListener('visibilitychange', alVolver);
-  alSalir(() => document.removeEventListener('visibilitychange', alVolver));
-  await seguir({ avisarFallo: true });
-  alVolver();
+  if (vista.isConnected) revisar = vigilarPartidas(usuario, { alSalir, alLlegar: pintar });
 }
 
 const vacio = (usuario, { error }, ir) => h('section', { class: 'final' }, entrenador(error ?? `I have not read any games by ${usuario} yet.`).nodo,
