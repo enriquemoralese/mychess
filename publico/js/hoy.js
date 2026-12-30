@@ -1,5 +1,5 @@
 import { api, avisar, enlace, h, pausa } from './dom.js';
-import { destino, saludo } from './frases.js';
+import { destino, motivo, saludo } from './frases.js';
 import { barra } from './graficas.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
@@ -80,7 +80,7 @@ async function pintarHoy(usuario, { rating, mision }, controles) {
   }
   const contento = mision.etapa === 'lograda' || (mision.etapa === 'juego' && mision.racha > 0);
   const texto = h('div', { class: 'hoy-texto' }, camino(rating),
-    h('h1', {}, mision.titulo),
+    h('div', { class: 'meta-de-hoy' }, h('h1', {}, mision.titulo), mision.dato && mision.etapa === 'practica' && h('p', { class: 'entradilla' }, motivo(mision))),
     entrenador(saludo(mision), contento ? 'contento' : 'atento').nodo,
     tareas(mision),
     h('div', { class: 'acciones' }, acciones(usuario, mision, controles)));

@@ -2,15 +2,19 @@ const veces = (cantidad, uno, varios) => `${cantidad} ${cantidad === 1 ? uno : v
 
 export const destino = (rating) => (Math.floor(rating / 100) + 1) * 100;
 
-export function saludo({ etapa, decisivas, derrotas, revisadas, regla, racha, total, jugadas, desliz, fallo }) {
+export const motivo = ({ decisivas, derrotas, revisadas }) => (decisivas
+  ? `It was your biggest mistake in ${decisivas} of ${veces(derrotas, 'loss', 'losses')}.`
+  : `It cost you the most in your last ${veces(revisadas, 'game', 'games')}.`);
+
+export function saludo(mision) {
+  const { etapa, dato, regla, racha, total, jugadas, desliz, fallo } = mision;
   if (etapa === 'lograda') return `${total} clean games in a row. Ready for the next one?`;
   if (etapa === 'corregir') return `${desliz} against ${fallo.rival}. Let's fix it.`;
   if (etapa === 'juego') {
     if (racha) return `${racha} in a row. ${total - racha} to go.`;
     return jugadas ? 'Fixed. Your streak starts again with the next game.' : regla;
   }
-  if (decisivas) return `It was your biggest mistake in ${decisivas} of ${veces(derrotas, 'loss', 'losses')}.`;
-  return `It cost you the most in your last ${veces(revisadas, 'game', 'games')}.`;
+  return dato ?? motivo(mision);
 }
 
 export const FRASES = {
