@@ -33,7 +33,7 @@ test('explica los errores del servicio', async () => {
   const con = (status) => async () => new Response('{}', { status });
   await assert.rejects(descargarPartidas('a', 5, con(404)), /find that username/);
   await assert.rejects(descargarPartidas('a', 5, con(429)), /slow down/);
-  await assert.rejects(descargarPartidas('a', 5, con(403)), /PGN/);
+  await assert.rejects(descargarPartidas('a', 5, con(403)), { estado: 403, pasajero: false });
   await assert.rejects(descargarPartidas('a', 5, async () => { throw new TypeError('red'); }), ErrorChesscom);
 });
 

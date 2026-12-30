@@ -1,3 +1,4 @@
+import { retratoBuscado } from './cuenta.js';
 import { api, avisar, enlace, h } from './dom.js';
 import { animarInicio } from './portada.js';
 import { Tablero } from './tablero.js';
@@ -42,5 +43,5 @@ export async function verInicio(vista, { ir }) {
   animarInicio(tablero, pie);
   entrada.focus();
   const usuarios = await api('usuarios').catch((fallo) => (avisar(fallo.message), []));
-  if (usuarios.length) recientes.append(h('span', { class: 'tenue' }, 'Back to'), ...usuarios.map((usuario) => enlace(`/panel/${usuario}`, {}, usuario)));
+  if (usuarios.length) recientes.append(h('span', { class: 'tenue' }, 'Back to'), ...usuarios.map((usuario) => enlace(`/panel/${usuario}`, { class: 'reciente' }, retratoBuscado(usuario, 'chico'), usuario)));
 }

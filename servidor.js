@@ -3,16 +3,23 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
+import { Acertijos } from './lib/acertijos.js';
 import { Almacen } from './lib/almacen.js';
-import { Juez } from './lib/juez.js';
-import { usuarioValido } from './lib/chesscom.js';
+import { ErrorChesscom, usuarioValido } from './lib/chesscom.js';
+import { Cuentas } from './lib/cuenta.js';
 import { Entrenador } from './lib/entrenador.js';
+import { Finales } from './lib/finales.js';
+import { Historial } from './lib/historial.js';
+import { Juez } from './lib/juez.js';
+import { armarMomentos } from './lib/momentos.js';
 import { GrupoDeMotores } from './lib/motor.js';
 import { armarMision, armarPractica, comenzar, superar } from './lib/mision.js';
 import { moverUci } from './lib/notacion.js';
 import { armarLeccion, conPreludio, resumir } from './lib/panel.js';
 import { pendientes, programar } from './lib/repaso.js';
+import { Rivales } from './lib/rivales.js';
 import { TEMAS } from './lib/temas.js';
+import { armarTrayectoria, mejoresRatings } from './lib/trayectoria.js';
 
 const AQUI = fileURLToPath(new URL('.', import.meta.url));
 const PUBLICO = join(AQUI, 'publico');
@@ -69,6 +76,25 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
   const almacen = new Almacen(datos);
   const entrenador = new Entrenador({ almacen, motor, buscar });
   const juez = new Juez(motor);
+  const historial = new Historial({ almacen, buscar, reloj });
+  const cuentas = new Cuentas({ almacen, buscar, reloj });
+  const finales = new Finales({ almacen, motor });
+  const rivales = new Rivales({ buscar, reloj });
+  const acertijos = new Acertijos({ buscar, reloj });
+
+  const exigirConocido = async (nombre) => {
+    const usuario = exigirUsuario(nombre);
+    if (!(await almacen.usuarios()).includes(usuario)) throw new ErrorHttp(404, 'I have not read any games by that username yet.');
+    return usuario;
+  };
+
+  const conHistorial = (armar) => async ([nombre]) => {
+    const usuario = await exigirConocido(nombre);
+    const ultima = entrenador.estado(usuario);
+    historial.actualizar(usuario, { urgente: historial.anterior(usuario, ultima.nuevas ? ultima.terminado : 0) });
+    const { avance, partidas } = await historial.consultar(usuario);
+    return { avance, ...(await armar(partidas, usuario)) };
+  };
 
   const expediente = async (usuario) => {
     const [analisis, fichas, estado] = await Promise.all([almacen.analisis(usuario), almacen.fichas(usuario), almacen.mision(usuario)]);
@@ -133,6 +159,23 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       const fichas = await almacen.actualizarFichas(usuario, (previas) => ({ ...previas, [cuerpo.id]: programar(previas[cuerpo.id], cuerpo.acierto, reloj()) }));
       return fichas[cuerpo.id];
     },
+    'GET cuenta': async ([nombre]) => cuentas.ver(await exigirConocido(nombre)),
+    'GET mejores': conHistorial((partidas) => ({ mejores: mejoresRatings(partidas) })),
+    'POST historial': async ([nombre]) => {
+      const usuario = await exigirConocido(nombre);
+      historial.actualizar(usuario, { urgente: true });
+      return (await historial.consultar(usuario)).avance;
+    },
+    'GET trayectoria': conHistorial(armarTrayectoria),
+    'GET momentos': conHistorial(armarMomentos),
+    'GET finales': conHistorial((partidas, usuario) => finales.ver(usuario, partidas)),
+    'GET rivales': conHistorial((partidas) => rivales.frecuentes(partidas)),
+    'GET rival': async ([nombre, rival]) => {
+      const usuario = await exigirConocido(nombre);
+      const { partidas } = await historial.consultar(usuario);
+      return rivales.reporte(exigirUsuario(rival), partidas, usuario);
+    },
+    'GET acertijo': async ([cual]) => acertijos.traer(cual === 'otro'),
     'POST juzgar': async (_, { fen, uci }) => {
       if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci ?? '')) throw new ErrorHttp(400, 'Invalid move');
       if (!moverUci(exigirPosicion(fen), uci)) throw new ErrorHttp(400, 'Illegal move');
@@ -157,6 +200,13 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
     respuesta.end(JSON.stringify(resultado));
   }
 
+  async function responderFoto(respuesta, nombre) {
+    const foto = await cuentas.foto(exigirUsuario(decodeURIComponent(nombre)));
+    if (!foto) throw new ErrorHttp(404, 'Not found');
+    respuesta.writeHead(200, { ...CABECERAS, 'Content-Type': foto.tipo });
+    respuesta.end(Buffer.from(foto.base64, 'base64'));
+  }
+
   async function responderArchivo(respuesta, ruta) {
     let archivo = ruta === '/chess.js' ? CHESSJS : normalize(join(PUBLICO, decodeURIComponent(ruta)));
     if (archivo !== CHESSJS && !archivo.startsWith(PUBLICO + sep) && archivo !== PUBLICO) throw new ErrorHttp(404, 'Not found');
@@ -173,16 +223,17 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), buscar = fe
       if (!esLocal(peticion.headers.host)) throw new ErrorHttp(403, 'Local access only');
       const { pathname } = new URL(peticion.url, 'http://localhost');
       if (pathname.startsWith('/api/')) await responderApi(peticion, respuesta, pathname.slice(5));
+      else if (pathname.startsWith('/foto/')) await responderFoto(respuesta, pathname.slice(6));
       else await responderArchivo(respuesta, pathname);
     } catch (error) {
-      const estado = error instanceof URIError ? 400 : (error.estado ?? 500);
+      const estado = error instanceof URIError ? 400 : error instanceof ErrorChesscom ? 502 : (error.estado ?? 500);
       if (estado === 500) console.error(error);
       respuesta.writeHead(estado, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
       respuesta.end(JSON.stringify({ error: estado === 500 ? 'Internal error' : error.message }));
     }
   });
   servidor.on('close', () => motor.cerrar());
-  return Object.assign(servidor, { entrenador, almacen });
+  return Object.assign(servidor, { entrenador, almacen, historial });
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

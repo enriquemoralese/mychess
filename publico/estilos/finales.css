@@ -1,0 +1,16 @@
+.finales [hidden] { display: none; }
+.finales > p { margin-bottom: 20px; }
+.finales-cuerpo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 72px; align-items: start; }
+.finales-hallazgo { display: grid; gap: 12px; }
+.finales .finales-titular { font: 500 22px/1.4 var(--titulo); text-wrap: balance; }
+.finales-ahogados { margin-top: 24px; }
+.finales .momentos { margin-top: 36px; }
+@media (max-width: 1000px) {
+  .finales-cuerpo { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .momentos { position: relative; display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 12px; }
+  .momentos > .momento { flex: 0 0 84%; scroll-snap-align: start; }
+  .momentos > .momento:only-child { flex-basis: 100%; }
+}
+.finales .momento h3 { margin-top: 8px; }

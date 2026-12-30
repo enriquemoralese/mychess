@@ -246,3 +246,4 @@ td { white-space: nowrap; }
   .marco { padding: 0 20px 64px; } #barra { padding: 16px 20px; gap: 20px; flex-wrap: wrap; } #barra nav { gap: 18px; } .novedades span { display: none; }
   .cifras { grid-template-columns: repeat(2, auto); gap: 20px 32px; } .lema { font-size: 18px; }   .tasas li { grid-template-columns: 130px 1fr auto; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation: none !important; } }
+.hueco:empty { display: none; } .hueco { min-width: 0; }

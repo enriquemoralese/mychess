@@ -1,4 +1,5 @@
 import { api, avisar, enlace, h, pausa } from './dom.js';
+import { montarMejorRating } from './cuenta.js';
 import { destino, motivo, saludo } from './frases.js';
 import { barra } from './graficas.js';
 import { EN_CURSO, trabajando, vigilarPartidas } from './novedades.js';
@@ -67,13 +68,15 @@ function acciones(usuario, mision, { revisar, repintar }) {
   return [siguiente];
 }
 
-async function pintarHoy(usuario, { rating, mision }, controles) {
+async function pintarHoy(usuario, { rating, ritmo, mision }, controles) {
+  const mejor = h('div', { class: 'hueco' });
+  montarMejorRating(mejor, usuario, ritmo, rating);
   if (!mision) {
     return h('section', { class: 'final' }, entrenador('Clean games. I found nothing serious to fix.', 'contento').nodo,
       h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'principal', onclick: controles.revisar }, 'Check my games')));
   }
   const contento = mision.etapa === 'lograda' || (mision.etapa === 'juego' && mision.racha > 0);
-  const texto = h('div', { class: 'hoy-texto' }, camino(rating),
+  const texto = h('div', { class: 'hoy-texto' }, h('div', {}, camino(rating), mejor),
     h('div', { class: 'meta-de-hoy' }, h('h1', {}, mision.titulo), mision.dato && mision.etapa === 'practica' && h('p', { class: 'entradilla' }, motivo(mision))),
     entrenador(saludo(mision), contento ? 'contento' : 'atento').nodo,
     tareas(mision),

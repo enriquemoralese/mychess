@@ -68,8 +68,8 @@ test('el peón parpadea, mira a los lados y brinca, salvo si se pidió menos mov
 });
 
 test('My stats dice de quién es el análisis', async () => {
-  const codigo = await readFile(new URL('../publico/js/panel.js', import.meta.url), 'utf8');
-  assert.match(codigo, /'My stats'\), h\('p', \{ class: 'de-quien' \}, panel\.usuario\)/);
+  const codigo = await readFile(new URL('../publico/js/cuenta.js', import.meta.url), 'utf8');
+  assert.match(codigo, /class: 'de-quien' \}, panel\.usuario/);
 });
 
 test('el ícono de la pestaña usa el verde del tablero', async () => {

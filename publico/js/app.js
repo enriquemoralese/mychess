@@ -1,12 +1,14 @@
 import { enlace, h } from './dom.js';
 import { verLeccion, verMision, verRepaso } from './ejercicio.js';
+import { verAcertijos } from './acertijos.js';
 import { verHoy } from './hoy.js';
 import { verInicio } from './inicio.js';
 import { verPanel } from './panel.js';
 import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
+import { verRivales } from './rivales.js';
 
-const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida };
+const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, rivals: verRivales };
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
 let limpiezas = [];
@@ -21,7 +23,7 @@ function ir(ruta) {
 function pintarBarra(pantalla, usuario) {
   const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': pantalla === nombre && 'page' }, texto);
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('chess', 'My stats'))]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('puzzles', 'Puzzles'), liga('rivals', 'Rivals'), liga('chess', 'My stats'))]
     : []));
 }
 

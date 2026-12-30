@@ -7,5 +7,5 @@ sensibles = []
 
 [visual]
 servidor = "node {repo}/scripts/vista.js"
-pantallas = ["/", "/panel/demo", "/mission/demo", "/chess/demo", "/lesson/demo/tactica_recibida", "/review/demo", "/game/demo/0ca0726900dbfe0d"]
+pantallas = ["/", "/panel/demo", "/mission/demo", "/chess/demo", "/lesson/demo/tactica_recibida", "/review/demo", "/game/demo/0ca0726900dbfe0d", "/puzzles/demo", "/rivals/demo", "/rivals/demo/rival_uno"]
 archivos = ["publico/**"]
