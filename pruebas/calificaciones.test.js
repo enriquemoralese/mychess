@@ -71,3 +71,9 @@ test('My stats dice de quién es el análisis', async () => {
   const codigo = await readFile(new URL('../publico/js/panel.js', import.meta.url), 'utf8');
   assert.match(codigo, /'My stats'\), h\('p', \{ class: 'de-quien' \}, panel\.usuario\)/);
 });
+
+test('el ícono de la pestaña usa el verde del tablero', async () => {
+  const [icono, estilo] = await Promise.all(['icono.svg', 'estilo.css'].map((nombre) => readFile(new URL(`../publico/${nombre}`, import.meta.url), 'utf8')));
+  const [, verde] = estilo.match(/--oscura: (#[0-9a-f]{6})/);
+  assert.ok(icono.includes(`fill="${verde}"`));
+});
