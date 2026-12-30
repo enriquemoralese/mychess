@@ -36,9 +36,9 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     }
     ventaja.mover(actual);
     for (const [numero, boton] of botones) boton.toggleAttribute('aria-current', numero === actual);
+    comentar(jugada);
     const lista = botones.get(actual)?.closest('ol');
     if (lista) lista.scrollTop = botones.get(actual).offsetTop - lista.offsetTop - lista.clientHeight / 2;
-    comentar(jugada);
   };
   const ventaja = lineaVentaja(partida, ir);
 
@@ -88,12 +88,12 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
       h('h1', {}, `${RESULTADOS[partida.resultado]} against ${partida.rival}`),
       h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. MyChess accuracy ${partida.precision}.`),
       panel,
+      h('ol', { class: 'jugadas' }, pares.map((par) => h('li', {}, par))),
       h('div', { class: 'mandos' },
         h('button', { type: 'button', 'aria-label': 'Previous move', onclick: () => ir(actual - 1) }, '←'),
         h('button', { type: 'button', 'aria-label': 'Next move', onclick: () => ir(actual + 1) }, '→'),
         errores.size > 0 && h('button', { type: 'button', onclick: () => saltar(-1) }, 'Previous mistake'),
-        errores.size > 0 && h('button', { type: 'button', onclick: () => saltar(1) }, 'Next mistake')),
-      h('ol', { class: 'jugadas' }, pares.map((par) => h('li', {}, par))))));
+        errores.size > 0 && h('button', { type: 'button', onclick: () => saltar(1) }, 'Next mistake')))));
 
   alSalir(alFlechear((sentido) => ir(actual + sentido)));
   const pedida = Number(consulta.get('n') ?? -1);
