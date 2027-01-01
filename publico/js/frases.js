@@ -29,4 +29,16 @@ export const FRASES = {
   buena: 'Good move! That works too.',
 };
 
-export const cierre = (aciertos, total) => (aciertos === total ? 'All of them on the first try. Well played.' : `${aciertos} of ${total} on the first try. The rest will come back.`);
+export function fraseDia({ meta, hechas, listo, enRiesgo }) {
+  if (listo) return 'Done for today. See you tomorrow.';
+  const faltan = veces(meta - hechas, 'position', 'positions');
+  if (enRiesgo) return `${faltan} left to keep your streak.`;
+  return hechas ? `${faltan} to go.` : `Solve ${faltan} today.`;
+}
+
+export const fraseRacha = ({ racha }) => (racha ? `${veces(racha, 'day', 'days')} in a row` : 'Your streak starts today');
+
+const HITOS = [5, 10, 25, 50, 100, 200, 500, 1000];
+export const hito = (resueltos, total) => Math.min(total, HITOS.find((meta) => meta > resueltos) ?? total);
+
+export const cierre = (aciertos, total) => (total === 1 ? (aciertos ? 'First try. Well played.' : 'That one will come back. You will get it.') : aciertos === total ? 'All of them on the first try. Well played.' : `${aciertos} of ${total} on the first try. The rest will come back.`);

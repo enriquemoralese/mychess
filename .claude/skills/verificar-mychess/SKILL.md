@@ -17,5 +17,7 @@ Funciones:
 - My stats: cifras, fugas, aperturas y partidas.
 - Lección: jugar la mejor jugada muestra «Yes! That is the best move.»; «Show me why» avanza con «Next».
 - Repaso: un ejercicio resuelto desaparece de `/api/repaso/demo`.
-- Partida: «Next mistake» salta al error y «Show the best move» reproduce la línea.
+- History: «Analyze» termina en el informe de los dos jugadores; «Walk me through it» recorre las jugadas clave y «Find the better move» esconde la respuesta.
+- Partida sin analizar a fondo: «Next mistake» salta al error y «Show the best move» reproduce la línea.
+- Sonido: en jaque, mover otra pieza zumba y marca al rey.
 - Importar: `POST /api/analizar` con `pgn` termina en etapa `listo`.

@@ -1,4 +1,5 @@
 import { api, enlace, h, plural } from './dom.js';
+import { hito } from './frases.js';
 import { seguirHistoria } from './historia.js';
 
 const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
@@ -69,7 +70,7 @@ export function cabecera(usuario, panel) {
       cifra(panel.rating ?? 'No data', `${RITMOS[panel.ritmo]} rating`),
       cifra(`${panel.marca.ganadas}–${panel.marca.tablas}–${panel.marca.perdidas}`, `won, drawn, lost in ${plural(panel.partidas.length, 'game', 'games')}`),
       cifra(panel.precision, 'accuracy', 'Our own 0 to 100 scale. It usually runs higher than Chess.com.'),
-      cifra(`${panel.repaso.dominados}/${panel.repaso.total}`, 'mistakes mastered')),
+      cifra(panel.repaso.resueltos, `mistakes solved, next goal ${hito(panel.repaso.resueltos, panel.repaso.total)}`, `Solved on the first try, out of ${panel.repaso.total}. You have mastered ${panel.repaso.dominados}.`)),
     panel.repaso.pendientes > 0 && enlace(`/review/${usuario}`, { class: 'secundario' }, `Review ${plural(panel.repaso.pendientes, 'mistake', 'mistakes')}`));
 }
 

@@ -1,0 +1,27 @@
+#barra nav { flex-wrap: wrap; row-gap: 0; }
+.apertura { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, min(460px, 34vw)); gap: 72px; align-items: start; padding: 56px 0; border-top: 1px solid var(--linea); }
+.apertura:first-child { grid-template-columns: minmax(0, 1fr) minmax(0, max(480px, min(34vw, 100vh - 320px))); border: 0; padding-top: 32px; }
+.apertura-texto { display: grid; gap: 26px; justify-items: start; min-width: 0; }
+.apertura-texto > * { max-width: 100%; }
+.apertura h1 { font-size: clamp(44px, 5.4vw, 76px); margin: 6px 0 14px; }
+.apertura h2 { font-size: clamp(32px, 3.4vw, 46px); margin: 4px 0 10px; }
+.apertura-jugadas { font: 500 20px/1.5 var(--titulo); color: var(--suave); }
+.duelo { display: grid; gap: 16px; width: 100%; max-width: 640px; }
+.duelo-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 24px; align-items: center; }
+.duelo-fila p { display: grid; } .duelo-fila p > span:first-child { font-size: 14px; color: var(--suave); }
+.duelo-fila .fuga-dato > strong { font: 500 26px/1 var(--titulo); min-width: 2.2em; }
+.duelo-fila.ahora .barra-dato > div { background: #6b6561; } .duelo-fila.ahora strong { color: var(--suave); }
+.razones { list-style: none; padding: 0; display: grid; gap: 8px; font-size: 18px; }
+.razones:empty { display: none; }
+.razones li { padding-left: 22px; position: relative; } .razones li::before { content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); }
+.otras-aperturas td { white-space: normal; vertical-align: top; color: var(--tinta); } .otras-aperturas .tenue { color: var(--suave); } .otras-aperturas button { padding: 0; white-space: nowrap; }
+.consejo-apertura { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: center; padding: 28px 0; margin-top: 8px; border-top: 1px solid var(--linea); }
+.consejo-apertura > div:first-child { display: grid; gap: 6px; }
+@media (max-width: 1000px) {
+  .apertura, .apertura:first-child { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 0; }
+  .apertura-tablero { max-width: 480px; width: 100%; }
+}
+@media (max-width: 600px) {
+  .duelo-fila { grid-template-columns: minmax(0, 1fr); } .consejo-apertura { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .otras-aperturas th:nth-child(2), .otras-aperturas td:nth-child(2), .otras-aperturas th:nth-child(4), .otras-aperturas td:nth-child(4) { display: none; }
+}

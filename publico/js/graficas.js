@@ -77,7 +77,9 @@ export function lineaRating(serie, ritmo) {
   return h('div', { class: 'grafica' }, nota, h('div', { class: 'con-eje' }, h('div', { class: 'eje' }, marcas.map((valor) => h('span', { style: `top:${y(valor)}px` }, String(valor)))), lienzo), leyenda());
 }
 
-export function lineaVentaja(partida, alElegir) {
+const SOLO_PROPIAS = 'Your winning chances. Dots mark your mistakes.';
+
+export function lineaVentaja(partida, alElegir, { marcas = partida.errores.map(({ n, falla }) => ({ n, titulo: falla })), pie = SOLO_PROPIAS } = {}) {
   const alto = 110;
   const propias = partida.jugadas.map(({ blancas }) => (partida.color === 'w' ? blancas : 100 - blancas));
   const { x, y, d } = trazar(propias, alto, [0, 100]);
@@ -90,9 +92,9 @@ export function lineaVentaja(partida, alElegir) {
     h('line', { class: 'guia', x1: 0, x2: ANCHO, y1: alto / 2, y2: alto / 2 }),
     h('path', { class: 'area clara', d: `${d}L${ANCHO} ${alto}L0 ${alto}Z` }),
     h('path', { class: 'trazo claro', d }), cursor),
-  partida.errores.map(({ n, falla }) => h('div', { class: 'punto', title: falla, style: `left:${(x(n) / ANCHO) * 100}%;top:${y(propias[n])}px` })));
+  marcas.map(({ n, titulo, ajena }) => h('div', { class: `punto ${ajena ? 'ajeno' : ''}`, title: titulo, style: `left:${(x(n) / ANCHO) * 100}%;top:${y(propias[n])}px` })));
   return {
-    nodo: h('figure', { class: 'grafica' }, lienzo, h('figcaption', { class: 'tenue' }, 'Your winning chances. Dots mark your mistakes.')),
+    nodo: h('figure', { class: 'grafica' }, lienzo, h('figcaption', { class: 'tenue' }, pie)),
     mover: (n) => {
       cursor.setAttribute('x1', x(Math.max(0, n)));
       cursor.setAttribute('x2', x(Math.max(0, n)));

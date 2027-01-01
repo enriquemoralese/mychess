@@ -17,6 +17,9 @@ const servidor = crearServidor({
   reloj: () => Date.parse('2026-12-29T12:00:00Z'),
   buscar: chesscomDePrueba().buscar,
 });
-await Promise.all(crudos.map(({ partida, evaluaciones }) => servidor.almacen.guardarPartida('demo', construirAnalisis(partida, evaluaciones))));
+await Promise.all(crudos.map(async ({ partida, evaluaciones }) => {
+  await servidor.almacen.guardarCrudo('demo', partida.id, { partida, evaluaciones });
+  await servidor.almacen.guardarPartida('demo', construirAnalisis(partida, evaluaciones));
+}));
 servidor.entrenador.trabajos.set('demo', { etapa: 'listo', nuevas: 0, terminado: Date.now() + 86_400_000 });
 servidor.listen(Number(process.env.PUERTO) || 4322, '127.0.0.1');

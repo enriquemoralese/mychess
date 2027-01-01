@@ -1,4 +1,5 @@
 import { alFlechear, api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
+import { montarDia } from './dias.js';
 import { FRASES, cierre } from './frases.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
@@ -19,6 +20,7 @@ export async function verMision(vista, contexto) {
     alSalir: contexto.alSalir,
     titulo: practica.mision,
     regla: practica.regla,
+    hechas: practica.hechas,
     alTerminar: async () => {
       await api(`mision/${usuario}`, { accion: 'practicada', tema: practica.tema });
       await contexto.ir(`/panel/${usuario}`);
@@ -50,6 +52,8 @@ const boton = (texto, alPulsar, clase = 'secundario') => h('button', { type: 'bu
 function correr(vista, usuario, ejercicios, textos) {
   let indice = 0;
   let aciertos = 0;
+  const { hechas = 0 } = textos;
+  const guardados = [];
   let mover = () => {};
   textos.alSalir(alFlechear((sentido) => mover(sentido)));
   const siguiente = () => {
@@ -57,18 +61,20 @@ function correr(vista, usuario, ejercicios, textos) {
     if (indice < ejercicios.length) {
       const numero = indice;
       indice += 1;
-      mover = presentar(vista, usuario, ejercicios[numero], { numero, total: ejercicios.length, textos, siguiente, anotar: (acierto) => { aciertos += acierto ? 1 : 0; } });
+      mover = presentar(vista, usuario, ejercicios[numero], { numero: numero + hechas, total: ejercicios.length + hechas, guardados, textos, siguiente, anotar: (acierto) => { aciertos += acierto ? 1 : 0; } });
       return;
     }
     mover = () => {};
-    vista.replaceChildren(terminar(usuario, textos, cierre(aciertos, ejercicios.length)));
+    const hueco = h('div', { class: 'hueco' });
+    vista.replaceChildren(terminar(usuario, textos, cierre(aciertos, ejercicios.length), hueco));
+    Promise.all(guardados).then(() => montarDia(hueco, usuario, { festejar: true }));
     vista.querySelector('.principal').focus();
   };
   siguiente();
   adelantar(vista, ejercicios);
 }
 
-function terminar(usuario, { alTerminar, regla }, frase) {
+function terminar(usuario, { alTerminar, regla }, frase, hueco) {
   const seguir = alTerminar
     ? boton('Continue', async () => {
       seguir.disabled = true;
@@ -82,10 +88,10 @@ function terminar(usuario, { alTerminar, regla }, frase) {
     : enlace(`/panel/${usuario}`, { class: 'principal' }, 'Back to Training');
   return h('section', { class: 'final' }, entrenador(frase, 'contento').nodo,
     regla && h('div', { class: 'recuerdo' }, h('p', { class: 'entradilla' }, 'In your next game'), h('h1', {}, regla)),
-    h('div', { class: 'acciones' }, seguir));
+    h('div', { class: 'acciones' }, seguir), hueco);
 }
 
-function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente, anotar }) {
+function presentar(vista, usuario, ejercicio, { numero, total, guardados, textos, siguiente, anotar }) {
   const { antes, castigo, ideal, guion, preludio } = ejercicio;
   const mejor = ideal[0].uci;
   const llegada = preludio.at(-1);
@@ -142,7 +148,7 @@ function presentar(vista, usuario, ejercicio, { numero, total, textos, siguiente
     resuelto = true;
     tablero.permitir(false);
     anotar(acierto);
-    api(`repaso/${usuario}`, { id: ejercicio.id, acierto }).catch((fallo) => avisar(fallo.message));
+    guardados.push(api(`repaso/${usuario}`, { id: ejercicio.id, acierto }).catch((fallo) => avisar(fallo.message)));
   }
 
   const avanzar = () => boton(numero + 1 < total ? 'Next position' : 'Finish', () => {

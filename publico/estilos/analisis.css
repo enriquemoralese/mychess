@@ -1,0 +1,34 @@
+.sonido { padding: 6px; color: var(--suave); order: 9; } .sonido:hover { color: var(--tinta); }
+.sonido svg { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .sonido .bocina { fill: currentColor; }
+.casilla.en-jaque { animation: en-jaque .5s ease-out; }
+@keyframes en-jaque { 0%, 60% { background-color: #e6513b; } }
+
+.historial .secundario, .historial .principal { padding: 8px 18px; } .historial td { vertical-align: middle; } .historial .de-accion { text-align: right; padding-right: 0; }
+.mas-partidas { margin-top: 28px; }
+
+.analisis { grid-template-columns: minmax(0, min(860px, 54vw, calc(100vh - 290px))) minmax(340px, 1fr); gap: 56px; align-items: start; }
+.analisis .leccion-tablero { position: sticky; top: 12px; }
+.con-medidor { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; }
+.medidor { position: relative; overflow: hidden; border-radius: 4px; background: #403d3b; }
+.medidor i { position: absolute; inset: auto 0 0; background: #fff; transition: height .35s ease-out; }
+.medidor span { position: absolute; inset: auto 0 5px; text-align: center; font-size: 11px; font-weight: 700; color: #000; font-variant-numeric: tabular-nums; }
+.medidor.de-negras { background: #fff; } .medidor.de-negras i { background: #403d3b; } .medidor.de-negras span { color: #fff; }
+.jugador { display: flex; align-items: baseline; gap: 10px; min-height: 36px; padding: 5px 0 5px 36px; line-height: 26px; } .reloj { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 600; }
+.analisis .ventaja { height: 74px; } .analisis .grafica { margin-top: 10px; padding-left: 36px; } .punto.ajeno { background: var(--fondo) !important; border: 2px solid #fff; }
+.analisis .maestro { gap: 20px; } .analisis .maestro h1 { overflow-wrap: anywhere; }
+.analisis .comentario { min-height: 250px; width: 100%; } .calificacion { color: var(--clase, var(--suave)); white-space: nowrap; }
+.cambio { font-weight: 600; font-variant-numeric: tabular-nums; }
+.cara-a-cara { max-width: 460px; } .cara-a-cara th, .cara-a-cara td { padding: 8px 16px 8px 0; font-size: 15px; } .cara-a-cara thead th { color: var(--tinta); font-weight: 600; max-width: 11em; overflow-wrap: anywhere; }
+.cara-a-cara tbody th { font-size: 15px; font-weight: 400; white-space: nowrap; } .cara-a-cara .insignia { display: inline-block; width: 18px; height: 18px; vertical-align: -4px; margin-right: 9px; } .cara-a-cara td { white-space: normal; } .gana { font-weight: 700; color: var(--acento-claro); }
+.giros { display: grid; gap: 8px; width: 100%; max-width: 460px; } .giros h2 { font-size: 26px; } .giros ol { list-style: none; padding: 0; }
+.giros button { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 10px 0; text-align: left; border-bottom: 1px solid var(--linea); } .giros button:hover strong { text-decoration: underline; text-underline-offset: 4px; } .giros .insignia { width: 22px; height: 22px; }
+.motor { display: grid; gap: 6px; width: 100%; } .motor ol { list-style: none; padding: 0; }
+.motor li { display: grid; grid-template-columns: 54px 1fr; padding: 5px 0; border-bottom: 1px solid var(--linea); } .motor li strong { font-variant-numeric: tabular-nums; }
+.motor button { padding: 0 9px 0 0; color: var(--suave); } .motor button:hover { color: var(--tinta); text-decoration: underline; text-underline-offset: 4px; }
+.analisis .jugadas { flex: none; height: 210px; min-height: 0; counter-reset: turno var(--desde); }
+@media (max-width: 1000px) { .analisis .leccion-tablero { position: static; } .analisis { grid-template-columns: minmax(0, 1fr); gap: 28px; } .analisis .comentario { min-height: 0; } }
+@media (max-width: 600px) {
+  #barra { gap: 10px 16px; } #barra .marca { margin-right: auto; } #barra nav { order: 10; flex: 1 0 100%; flex-wrap: wrap; gap: 2px 18px; }
+  .con-medidor { grid-template-columns: 20px minmax(0, 1fr); gap: 6px; } .medidor span { font-size: 9px; } .jugador, .analisis .grafica { padding-left: 26px; }
+  .historial tr { grid-template: "rival rival resultado" auto "precision errores fecha" auto "accion accion accion" auto / auto minmax(0, 1fr) auto !important; } .historial .de-accion { grid-area: accion; text-align: left; } .historial .de-accion a { width: 100%; text-align: center; }
+}

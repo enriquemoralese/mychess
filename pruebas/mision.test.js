@@ -44,6 +44,21 @@ test('corregir una partida con muchos errores termina tras una práctica', () =>
   assert.equal(armarMision(analisis, estado, Object.fromEntries(ejercicios.map(({ id }) => [id, {}]))).etapa, 'juego');
 });
 
+test('una práctica a medias se retoma con lo que falta y sin repetir posiciones', () => {
+  const analisis = [1, 2, 3, 4].map((n) => partida(n, [['colgada', 50 - n]]));
+  const ver = (hoy, estado = null) => {
+    const { ejercicios, hechas } = armarPractica(analisis, estado, {}, 'colgada', hoy);
+    return [ejercicios.map(({ id }) => id), hechas, armarMision(analisis, estado, {}, hoy).faltan];
+  };
+  assert.deepEqual(ver([]), [['p1-0', 'p2-0', 'p3-0'], 0, 3]);
+  assert.deepEqual(ver(['p1-0', 'p2-0']), [['p3-0'], 2, 1]);
+  assert.deepEqual(ver(['p1-0', 'p2-0', 'p3-0']), [['p4-0'], 2, 1]);
+  assert.deepEqual(ver(['otra-0']), [['p1-0', 'p2-0', 'p3-0'], 0, 3]);
+  assert.equal(ver(['p1-0'], enCurso('colgada', 10))[1], 0);
+  const agotadas = armarPractica(analisis.slice(0, 1), null, {}, 'colgada', ['p1-0']);
+  assert.deepEqual([agotadas.ejercicios.length, agotadas.hechas], [1, 0]);
+});
+
 test('un botón ausente no deja texto en la pantalla', async () => {
   assert.deepEqual(presentes(['Next', false, null, undefined, ['Back']]), ['Next', 'Back']);
   const codigo = await readFile(new URL('../publico/js/ejercicio.js', import.meta.url), 'utf8');

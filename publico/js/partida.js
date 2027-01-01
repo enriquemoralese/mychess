@@ -1,26 +1,54 @@
 import { Chess } from '/chess.js';
-import { alFlechear, api, enlace, fecha, h } from './dom.js';
-import { lineaVentaja } from './graficas.js';
-import { CLASES, FALLAS, insignia } from './insignias.js';
-import { pieza } from './piezas.js';
+import { verAnalisis } from './analizador.js';
+import { alFlechear, api, enlace, fecha, h, pausa } from './dom.js';
+import { barra, lineaVentaja } from './graficas.js';
+import { CLASES, FALLAS } from './insignias.js';
+import { listaJugadas } from './jugadas.js';
+import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
 
-const EN_LISTA = new Set([...FALLAS, 'gran', 'mejor']);
 const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
 const RESULTADOS = { 1: 'You won', 0.5: 'You drew', 0: 'You lost' };
 
-function notacion({ san, color }) {
-  const letra = /^[KQRBN]/.exec(san)?.[0];
-  return [letra ? pieza(color, letra.toLowerCase()) : h('span'), h('span', { 'aria-hidden': 'true' }, letra ? san.slice(1) : san)];
+const SONDEO_MS = 500;
+
+async function esperar(vista, ruta) {
+  const avance = h('div', { class: 'hueco' });
+  const nota = h('span', { class: 'tenue' }, 'Starting');
+  vista.replaceChildren(h('section', { class: 'final' }, entrenador('Checking every move. Yours and theirs.', 'pensando').nodo, h('div', { class: 'avance' }, avance, nota)));
+  await api(ruta, {});
+  for (;;) {
+    const estado = await api(ruta);
+    if (!vista.isConnected || estado.etapa !== 'analizando') return estado;
+    avance.replaceChildren(barra(estado.total ? estado.hechas / estado.total : 0, 'viva'));
+    nota.textContent = estado.total ? `${estado.hechas} of ${estado.total} checks` : 'Starting';
+    await pausa(SONDEO_MS);
+  }
 }
 
-export async function verPartida(vista, { partes: [usuario, id], consulta, alSalir }) {
+export async function verPartida(vista, contexto) {
+  const { partes: [usuario, id], consulta, ir } = contexto;
+  const ruta = `revision/${usuario}/${id}`;
+  let estado = await api(ruta);
+  if (['libre', 'analizando'].includes(estado.etapa) && (consulta.has('analyze') || !estado.rapida)) estado = await esperar(vista, ruta);
+  if (!vista.isConnected) return;
+  if (estado.etapa === 'lista') verAnalisis(vista, estado.revision, contexto);
+  else if (estado.etapa === 'error') {
+    vista.replaceChildren(h('section', { class: 'final' }, entrenador('The analysis stopped halfway. Try it again.').nodo,
+      h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'principal', onclick: async () => {
+        await api(ruta, {});
+        ir(`/game/${usuario}/${id}?analyze=1`);
+      } }, 'Try again'), enlace(`/history/${usuario}`, { class: 'secundario' }, 'Back to History'))));
+  } else await verRapida(vista, contexto);
+}
+
+async function verRapida(vista, { partes: [usuario, id], consulta, alSalir }) {
   const partida = await api(`partida/${usuario}/${id}`);
   const errores = new Map(partida.errores.map((error) => [error.n, error]));
   const aciertos = new Map(partida.aciertos.map((acierto) => [acierto.n, acierto]));
-  const tablero = new Tablero({ orientacion: partida.color, anotable: true, etiqueta: `Game against ${partida.rival}` });
+  const tablero = new Tablero({ orientacion: partida.color, anotable: true, sonoro: true, etiqueta: `Game against ${partida.rival}` });
   const panel = h('div', { class: 'comentario', 'aria-live': 'polite' });
-  const botones = new Map();
+  const lista = listaJugadas(partida.jugadas, (n) => ir(n));
   let actual = -1;
 
   const ir = (n) => {
@@ -35,10 +63,8 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
       if (FALLAS.has(jugada.clase) && jugada.mejorUci) tablero.flecha(jugada.mejorUci, 'ideal');
     }
     ventaja.mover(actual);
-    for (const [numero, boton] of botones) boton.toggleAttribute('aria-current', numero === actual);
     comentar(jugada);
-    const lista = botones.get(actual)?.closest('ol');
-    if (lista) lista.scrollTop = botones.get(actual).offsetTop - lista.offsetTop - lista.clientHeight / 2;
+    lista.mover(actual);
   };
   const ventaja = lineaVentaja(partida, ir);
 
@@ -72,23 +98,15 @@ export async function verPartida(vista, { partes: [usuario, id], consulta, alSal
     ir(orden.find((n) => (n - actual) * sentido > 0) ?? orden[0]);
   };
 
-  const pares = [];
-  for (const jugada of partida.jugadas) {
-    const boton = h('button', { type: 'button', class: `jugada ${EN_LISTA.has(jugada.clase) ? `clase-${jugada.clase}` : ''}`, 'aria-label': `${jugada.san}, ${CLASES[jugada.clase].nombre}`, onclick: () => ir(jugada.n) },
-      EN_LISTA.has(jugada.clase) ? insignia(jugada.clase) : h('span'), notacion(jugada));
-    botones.set(jugada.n, boton);
-    if (jugada.color === 'w' || !pares.length) pares.push([]);
-    pares.at(-1).push(boton);
-  }
-
   vista.replaceChildren(h('section', { class: 'leccion revision' },
     h('div', { class: 'leccion-tablero' }, tablero.nodo, ventaja.nodo),
     h('div', { class: 'maestro' },
-      enlace(`/panel/${usuario}`, { class: 'texto' }, 'Back to Training'),
+      enlace(`/history/${usuario}`, { class: 'texto' }, 'Back to History'),
       h('h1', {}, `${RESULTADOS[partida.resultado]} against ${partida.rival}`),
       h('p', { class: 'tenue' }, `${partida.apertura}, ${RITMOS[partida.ritmo]}, ${fecha(partida.fecha)}. Accuracy ${partida.precision}.`),
+      enlace(`/game/${usuario}/${id}?analyze=1`, { class: 'secundario' }, 'Analyze both sides'),
       panel,
-      h('ol', { class: 'jugadas' }, pares.map((par) => h('li', {}, par))),
+      lista.nodo,
       h('div', { class: 'mandos' },
         h('button', { type: 'button', 'aria-label': 'Previous move', onclick: () => ir(actual - 1) }, '←'),
         h('button', { type: 'button', 'aria-label': 'Next move', onclick: () => ir(actual + 1) }, '→'),

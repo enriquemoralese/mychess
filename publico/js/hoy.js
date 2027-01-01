@@ -1,5 +1,6 @@
 import { api, avisar, enlace, h, pausa } from './dom.js';
 import { montarMejorRating } from './cuenta.js';
+import { bandaDia } from './dias.js';
 import { destino, motivo, saludo } from './frases.js';
 import { barra } from './graficas.js';
 import { EN_CURSO, trabajando, vigilarPartidas } from './novedades.js';
@@ -49,7 +50,7 @@ function tareas({ etapa, racha, total, meta }) {
 
 function acciones(usuario, mision, { revisar, repintar }) {
   const { etapa, tema } = mision;
-  if (etapa === 'practica') return [enlace(`/mission/${usuario}/${tema}`, { class: 'principal' }, 'Start')];
+  if (etapa === 'practica') return [enlace(`/mission/${usuario}/${tema}`, { class: 'principal' }, mision.faltan < mision.practica ? `Continue, ${mision.faltan} left` : 'Start')];
   if (etapa === 'corregir') return [enlace(`/mission/${usuario}`, { class: 'principal' }, 'Fix it')];
   if (etapa === 'juego') {
     return [h('a', { class: 'principal', href: 'https://www.chess.com/play/online', target: '_blank', rel: 'noreferrer' }, 'Play on Chess.com'),
@@ -91,6 +92,16 @@ async function pintarHoy(usuario, { rating, ritmo, mision }, controles) {
   return h('section', { class: 'hoy' }, texto, h('div', { class: 'hoy-tablero' }, tablero.nodo, pie));
 }
 
+async function montarConsejo(hueco, usuario) {
+  const datos = await api(`aperturas/${usuario}`).catch(() => null);
+  const lado = datos?.lados.find(({ avance }) => avance.sabidas < avance.total);
+  if (!lado) return;
+  const { elegida, avance, titulo } = lado;
+  hueco.replaceChildren(h('section', { class: 'consejo-apertura' },
+    h('div', {}, h('p', { class: 'tenue' }, `Your opening. ${titulo}.`), h('h2', {}, elegida.apodo), h('p', {}, avance.sabidas ? `${avance.sabidas} of ${avance.total} lines learned.` : 'Picked from your games and your level.')),
+    enlace(`/openings/${usuario}`, { class: 'secundario' }, 'See why')));
+}
+
 const espera = (frase, estado) => h('section', { class: 'final' }, entrenador(frase, 'pensando').nodo,
   h('div', { class: 'avance' }, barra(estado.avance / 100, 'viva'), h('span', { class: 'tenue' }, estado.total ? `${estado.hechas} of ${estado.total} games` : 'Downloading')));
 
@@ -102,7 +113,11 @@ export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
     const panel = await api(`panel/${usuario}`);
     if (!panel.partidas.length) return false;
     mostrada = true;
-    vista.replaceChildren(await pintarHoy(usuario, panel, { revisar: () => (revisar ? revisar() : avisar(EN_CURSO)), repintar: pintar }));
+    const hoy = await pintarHoy(usuario, panel, { revisar: () => (revisar ? revisar() : avisar(EN_CURSO)), repintar: pintar });
+    const repaso = ['practica', 'corregir'].includes(panel.mision?.etapa) ? 0 : panel.repaso.pendientes;
+    const apertura = h('div', { class: 'hueco' });
+    vista.replaceChildren(h('div', { class: 'con-dia' }, hoy, bandaDia(usuario, panel.dia, { repaso, conRitmo: true }), apertura));
+    montarConsejo(apertura, usuario);
     return true;
   };
 

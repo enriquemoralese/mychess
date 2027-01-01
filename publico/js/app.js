@@ -1,14 +1,18 @@
 import { enlace, h } from './dom.js';
 import { verLeccion, verMision, verRepaso } from './ejercicio.js';
 import { verAcertijos } from './acertijos.js';
+import { verAperturas, verAprender } from './aperturas.js';
+import { verBots, verPartidaBot } from './bots.js';
+import { verHistorial } from './historial.js';
 import { verHoy } from './hoy.js';
 import { verInicio } from './inicio.js';
 import { verPanel } from './panel.js';
 import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
-import { verRivales } from './rivales.js';
+import { botonSonido, escucharPrimerGesto } from './sonido.js';
 
-const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, rivals: verRivales };
+const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, openings: verAperturas, learn: verAprender, bots: verBots, play: verPartidaBot, history: verHistorial };
+const MADRES = { learn: 'openings', play: 'bots', game: 'history' };
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
 let limpiezas = [];
@@ -21,9 +25,9 @@ function ir(ruta) {
 }
 
 function pintarBarra(pantalla, usuario) {
-  const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': pantalla === nombre && 'page' }, texto);
+  const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': (pantalla === nombre || MADRES[pantalla] === nombre) && 'page' }, texto);
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('puzzles', 'Puzzles'), liga('rivals', 'Rivals'), liga('chess', 'My stats'))]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('history', 'History'), liga('openings', 'Openings'), liga('bots', 'Bots'), liga('puzzles', 'Puzzles'), liga('chess', 'My stats')), botonSonido()]
     : []));
 }
 
@@ -52,4 +56,5 @@ document.addEventListener('click', (evento) => {
   ir(destino.getAttribute('href'));
 });
 addEventListener('popstate', mostrar);
+escucharPrimerGesto();
 mostrar();

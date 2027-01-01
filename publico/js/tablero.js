@@ -3,16 +3,19 @@ import { h, pausa, quieto } from './dom.js';
 import { trazarFlecha } from './flechas.js';
 import { insignia } from './insignias.js';
 import { leerFen, pieza } from './piezas.js';
+import { sonar } from './sonido.js';
 
 const NOMBRES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const COLORES = { w: 'white', b: 'black' };
 const FLECHAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const LLEGADA_LENTA = 0.3;
 const RETRASOS = [0, 70, 140];
 
 export class Tablero {
-  constructor({ orientacion = 'w', alJugar = null, anotable = false, etiqueta = 'Board' } = {}) {
+  constructor({ orientacion = 'w', alJugar = null, anotable = false, sonoro = Boolean(alJugar), etiqueta = 'Board' } = {}) {
     this.orientacion = orientacion;
     this.alJugar = alJugar;
+    this.sonoro = sonoro;
     this.activo = false;
     this.piezas = new Map();
     this.fen = null;
@@ -66,6 +69,7 @@ export class Tablero {
     this.quitarCalificacion();
     this.capaFlechas.replaceChildren();
     const deseadas = leerFen(fen);
+    if (this.sonoro && uci && this.fen && this.fen !== fen) sonar(deseadas.size < this.piezas.size ? 'captura' : 'mueve', this.nodo.classList.contains('despacio') ? LLEGADA_LENTA : 0);
     const actuales = this.piezas;
     const siguientes = new Map();
     const libres = new Map(actuales);
@@ -336,10 +340,26 @@ export class Tablero {
     return true;
   }
 
+  reclamarJaque() {
+    const tablero = new Chess(this.fen);
+    if (!tablero.inCheck()) return;
+    sonar('zumbido');
+    const [rey] = tablero.findPiece({ type: 'k', color: tablero.turn() });
+    const casilla = this.casillas.get(rey);
+    casilla.classList.remove('en-jaque');
+    casilla.getBoundingClientRect();
+    casilla.classList.add('en-jaque');
+  }
+
+  esPropia(casilla) {
+    return this.piezas.get(casilla)?.color === this.fen.split(' ')[1];
+  }
+
   tocar(casilla) {
     if (!this.activo || !casilla) return;
     if (this.elegida && this.elegida !== casilla && this.intentar(this.elegida, casilla)) return;
-    this.elegir(casilla);
+    const fallida = this.elegida && this.elegida !== casilla && !this.esPropia(casilla);
+    if (!this.elegir(casilla) && (fallida || this.esPropia(casilla))) this.reclamarJaque();
   }
 
   intentar(desde, hasta) {
@@ -376,7 +396,11 @@ export class Tablero {
     const casilla = evento.target.closest('.casilla')?.dataset.casilla;
     if (!this.activo || !casilla || evento.button !== 0 || evento.ctrlKey || this.nodo.classList.contains('arrastrando')) return;
     if (this.elegida && this.elegida !== casilla && this.intentar(this.elegida, casilla)) return;
-    if (!this.elegir(casilla)) return;
+    const fallida = this.elegida && !this.esPropia(casilla);
+    if (!this.elegir(casilla)) {
+      if (fallida) this.reclamarJaque();
+      if (!this.esPropia(casilla) || !new Chess(this.fen).inCheck()) return;
+    }
     this.arrastrar(this.piezas.get(casilla).nodo, evento);
   }
 
@@ -399,6 +423,8 @@ export class Tablero {
       const jugada = this.activo && origen && destino && destino !== origen && this.intentar(origen, destino);
       this.alInstante = false;
       const casilla = jugada ? destino : origen;
+      const sinSalida = origen && this.elegida !== origen;
+      if (!jugada && this.activo && final.type !== 'pointercancel' && (sinSalida || (destino && destino !== origen))) this.reclamarJaque();
       if (casilla) this.colocar(nodo, casilla);
       nodo.getBoundingClientRect();
       nodo.classList.remove('en-mano');

@@ -1,5 +1,6 @@
 import { Chess } from '/chess.js';
 import { alFlechear, api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
+import { bandaDia } from './dias.js';
 import { FRASES } from './frases.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
@@ -70,12 +71,14 @@ export async function verAcertijos(vista, contexto) {
     let fallada = false;
     let esperando = false;
     let cerrarMuestra = null;
+    let revelado = false;
 
     const tablero = new Tablero({ orientacion: color, alJugar: (jugada) => responder(jugada), etiqueta: 'Puzzle board' });
     const maestro = entrenador(total > 1 ? 'Find the best moves. I will answer each one.' : 'One move solves it. Can you find it?');
     const controles = h('div', { class: 'acciones' });
     const solucion = h('p', { class: 'acertijo-solucion', hidden: true }, `Answer: ${linea(fen, pasos)}`);
     const avance = total > 1 && h('div', { class: 'pasos', role: 'img' }, Array.from({ length: total }, () => h('span')));
+    const dia = h('div', { class: 'hueco' });
     const record = h('p', { hidden: true });
 
     const pista = boton('Hint', () => {
@@ -168,7 +171,17 @@ export async function verAcertijos(vista, contexto) {
       maestro.decir('Your turn. Play it from the start.');
     });
 
+    async function contar() {
+      if (revelado) return;
+      try {
+        dia.replaceChildren(bandaDia(usuario, await api(`dia/${usuario}`, { acertijo: fen }), { festejar: true }));
+      } catch (fallo) {
+        avisar(fallo.message);
+      }
+    }
+
     async function mostrar() {
+      revelado = true;
       const desde = indice;
       terminar();
       maestro.decir('Watch the answer.', 'pensando');
@@ -207,6 +220,7 @@ export async function verAcertijos(vista, contexto) {
         terminar();
         maestro.decir(esperada ? 'Solved! Nice work.' : 'Checkmate! That solves it too.', 'contento');
         ofrecer(otro(), repetir());
+        contar();
         return;
       }
       const respuesta = pasos[indice + 1];
@@ -239,9 +253,9 @@ export async function verAcertijos(vista, contexto) {
           h('p', { class: 'tenue' }, azar ? 'Extra puzzle' : presentes(['Daily puzzle', acertijo.fecha && fecha(acertijo.fecha)]).join(', ')),
           h('h1', {}, acertijo.titulo),
           h('p', { class: `acertijo-turno lado-${color}` }, `${LADOS[color]} to move`)),
-        maestro.nodo, controles, solucion,
+        maestro.nodo, controles, solucion, dia,
         h('footer', { class: 'tenue acertijo-pie' },
-          h('p', {}, 'Just a warm-up. Your Training mission stays the same.'),
+          h('p', {}, 'Solving it counts for today. Your mission stays the same.'),
           record,
           acertijo.url && h('p', {}, h('a', { class: 'texto', href: acertijo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See this puzzle on Chess.com'))))));
 
