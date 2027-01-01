@@ -12,3 +12,5 @@
   .bot { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px 18px; } .bot-cara { width: 56px; height: 56px; padding: 7px; }
   .bot-nivel { grid-column: 2; display: flex; align-items: baseline; gap: 12px; } .bot > a { grid-column: 3; grid-row: 1; }
 }
+.nemesis { display: flex; gap: 20px; align-items: center; } .nemesis .bot-cara { flex: none; }
+.reto { display: grid; gap: 10px; } .reto .racha { grid-column: auto; gap: 7px; } .reto .racha i { width: 14px; height: 14px; } .reto .racha .caida { background: #d6543a; border-color: #d6543a; }

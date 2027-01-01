@@ -3,6 +3,7 @@ import { verLeccion, verMision, verRepaso } from './ejercicio.js';
 import { verAcertijos } from './acertijos.js';
 import { verAperturas, verAprender } from './aperturas.js';
 import { verBots, verPartidaBot } from './bots.js';
+import { verEntrada } from './entrada.js';
 import { verHistorial } from './historial.js';
 import { verHoy } from './hoy.js';
 import { verInicio } from './inicio.js';
@@ -11,7 +12,7 @@ import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
 import { botonSonido, escucharPrimerGesto } from './sonido.js';
 
-const PANTALLAS = { '': verInicio, panel: verHoy, profile: verPanel, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, openings: verAperturas, learn: verAprender, bots: verBots, play: verPartidaBot, history: verHistorial };
+const PANTALLAS = { '': verInicio, start: verEntrada, panel: verHoy, profile: verPanel, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, openings: verAperturas, learn: verAprender, bots: verBots, play: verPartidaBot, history: verHistorial };
 const MADRES = { learn: 'openings', game: 'history', chess: 'profile', bots: 'panel', puzzles: 'panel', play: 'panel', mission: 'panel', lesson: 'panel', review: 'panel' };
 const RAMAS = [['panel', 'Today'], ['bots', 'Bots'], ['puzzles', 'Puzzles']];
 const vista = document.getElementById('vista');
@@ -28,7 +29,7 @@ function ir(ruta) {
 function pintarBarra(pantalla, usuario) {
   const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': (pantalla === nombre || MADRES[pantalla] === nombre) && 'page' }, texto);
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('openings', 'Openings'), liga('history', 'History'), liga('profile', 'Profile')), botonSonido()]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), pantalla !== 'start' && h('nav', {}, liga('panel', 'Training'), liga('openings', 'Openings'), liga('history', 'History'), liga('profile', 'Profile')), pantalla !== 'start' && botonSonido()].filter(Boolean)
     : []));
 }
 

@@ -14,7 +14,7 @@ const semana = ({ semana: dias }) => h('ol', { class: 'semana', 'aria-label': 'Y
   const esHoy = i === dias.length - 1;
   const texto = `${largo.format(dia)}: ${esHoy && estado === 'libre' ? 'not yet' : ESTADOS[estado]}`;
   return h('li', { class: presentes([estado, esHoy && 'hoy-mismo']).join(' '), title: texto },
-    h('span', { 'aria-hidden': 'true' }, letra.format(dia)), h('i', {}), h('span', { class: 'oculto' }, texto));
+    h('i', { 'aria-hidden': 'true' }, letra.format(dia)), h('span', { class: 'oculto' }, texto));
 }));
 
 export function elegirMeta(usuario, dia) {

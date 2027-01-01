@@ -7,8 +7,12 @@ import { EN_CURSO, trabajando, vigilarPartidas } from './novedades.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
 
-const PRIMERAS = 8;
+export const PRIMERAS = 8;
 const RECIEN_MS = 10_000;
+
+export function avisarFallo({ etapa, soloNuevas, terminado, error }) {
+  if (etapa === 'error' && !soloNuevas && Date.now() - terminado < RECIEN_MS) avisar(error);
+}
 
 async function animarEjemplo(tablero, pie, { antes, castigo, ideal, guion, rival }) {
   const jugadas = guion.filter(({ linea }) => linea === 'castigo');
@@ -29,6 +33,16 @@ async function animarEjemplo(tablero, pie, { antes, castigo, ideal, guion, rival
     pie.textContent = guion.at(-1).texto;
     await pausa(6600);
   }
+}
+
+export async function montarEjemplo(usuario, ejemplo) {
+  const partida = await api(`partida/${usuario}/${ejemplo.split('-')[0]}`);
+  const error = partida.errores.find(({ id }) => id === ejemplo);
+  const tablero = new Tablero({ orientacion: error.color, etiqueta: 'A position from your own game' });
+  const pie = h('p', { class: 'pie-tablero' });
+  tablero.poner(error.antes);
+  pausa(100).then(() => animarEjemplo(tablero, pie, error));
+  return h('div', { class: 'hoy-tablero' }, tablero.nodo, pie);
 }
 
 function camino(rating) {
@@ -85,16 +99,10 @@ async function pintarHoy(usuario, { rating, ritmo, mision }, controles) {
     tareas(mision),
     h('div', { class: 'acciones' }, acciones(usuario, mision, controles)));
   if (!mision.ejemplo) return h('section', { class: 'hoy' }, texto);
-  const partida = await api(`partida/${usuario}/${mision.ejemplo.split('-')[0]}`);
-  const error = partida.errores.find(({ id }) => id === mision.ejemplo);
-  const tablero = new Tablero({ orientacion: error.color, etiqueta: 'A position from your own game' });
-  const pie = h('p', { class: 'pie-tablero' });
-  tablero.poner(error.antes);
-  pausa(100).then(() => animarEjemplo(tablero, pie, error));
-  return h('section', { class: 'hoy' }, texto, h('div', { class: 'hoy-tablero' }, tablero.nodo, pie));
+  return h('section', { class: 'hoy' }, texto, await montarEjemplo(usuario, mision.ejemplo));
 }
 
-const espera = (frase, estado) => h('section', { class: 'final' }, entrenador(frase, 'pensando').nodo,
+export const espera = (estado) => h('section', { class: 'final' }, entrenador(estado.etapa === 'descargando' ? 'Give me a moment. I am getting your games.' : 'I am reading your games, one move at a time.', 'pensando').nodo,
   h('div', { class: 'avance' }, barra(estado.avance / 100, 'viva'), h('span', { class: 'tenue' }, estado.total ? `${estado.hechas} of ${estado.total} games` : 'Downloading')));
 
 export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
@@ -115,17 +123,17 @@ export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
     const estado = await api(`estado/${usuario}`);
     if (!trabajando(estado) || estado.soloNuevas) {
       if (await pintar()) {
-        if (estado.etapa === 'error' && !estado.soloNuevas && Date.now() - estado.terminado < RECIEN_MS) avisar(estado.error);
+        avisarFallo(estado);
         break;
       }
       vista.replaceChildren(vacio(usuario, estado, ir));
       return;
     }
-    if (!mostrada && !(estado.hechas >= PRIMERAS && (await pintar()))) vista.replaceChildren(espera(estado.etapa === 'descargando' ? 'Give me a moment. I am getting your games.' : 'I am reading your games, one move at a time.', estado));
+    if (!mostrada && !(estado.hechas >= PRIMERAS && (await pintar()))) vista.replaceChildren(espera(estado));
     await pausa(1500);
   }
   if (vista.isConnected) revisar = vigilarPartidas(usuario, { alSalir, alLlegar: pintar });
 }
 
-const vacio = (usuario, { error }, ir) => h('section', { class: 'final' }, entrenador(error ?? `I have not read any games by ${usuario} yet.`).nodo,
+export const vacio = (usuario, { error }, ir) => h('section', { class: 'final' }, entrenador(error ?? `I have not read any games by ${usuario} yet.`).nodo,
   h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'principal', onclick: () => ir('/') }, 'Choose a username')));

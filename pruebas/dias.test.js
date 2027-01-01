@@ -81,3 +81,11 @@ test('la API valida la meta y el acertijo, y cuenta cada uno una sola vez', asyn
   assert.ok((await pedir({ meta: 1 })).datos.listo);
   assert.equal((await pedir()).datos.racha, 1);
 });
+
+test('la meta diaria va en una sola línea, con la letra dentro del círculo de cada día', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const estilo = await readFile(new URL('../publico/estilos/dias.css', import.meta.url), 'utf8');
+  const codigo = await readFile(new URL('../publico/js/dias.js', import.meta.url), 'utf8');
+  for (const nombre of ['dia', 'dia-racha', 'semana']) assert.match(estilo, new RegExp(`^\\.${nombre} \\{[^}]*display: flex`, 'm'));
+  assert.match(codigo, /h\('i', \{ 'aria-hidden': 'true' \}, letra\.format\(dia\)\)/);
+});

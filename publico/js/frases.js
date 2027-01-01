@@ -6,6 +6,25 @@ export const motivo = ({ decisivas, derrotas, revisadas }) => (decisivas
   ? `It was your biggest mistake in ${decisivas} of ${veces(derrotas, 'loss', 'losses')}.`
   : `It cost you the most in your last ${veces(revisadas, 'game', 'games')}.`);
 
+export const VEREDICTO = {
+  colgada: 'You leave pieces loose.',
+  tactica_recibida: 'You walk into traps.',
+  tactica_perdida: 'You miss winning shots.',
+  mate_recibido: 'You leave your king open.',
+  mate_perdido: 'You let checkmates get away.',
+  peon: 'You give pawns away.',
+  final: 'You slip in endgames.',
+  apertura: 'You start games behind.',
+  plan: 'Your position slips away.',
+};
+
+export const diagnostico = (mision) => (mision.etapa === 'practica' || mision.decisivas
+  ? { entrada: 'What keeps beating', titulo: VEREDICTO[mision.tema], porque: motivo(mision), consejo: mision.dato ?? mision.regla }
+  : { entrada: 'The mission of', titulo: mision.titulo, porque: null, consejo: saludo(mision) });
+
+export const RETO = 15;
+export const fraseReto = ({ limpias, marca = 0 }) => `${limpias} of ${RETO} moves without a blunder${marca > limpias ? `. Your best: ${marca}` : ''}`;
+
 export function saludo(mision) {
   const { etapa, paso, derrota, ensayo, dato, regla, racha, total, jugadas, desliz, fallo } = mision;
   if (etapa === 'lograda') return `${total} clean games in a row. Ready for the next one?`;

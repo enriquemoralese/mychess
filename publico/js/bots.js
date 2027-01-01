@@ -1,5 +1,6 @@
 import { alFlechear, api, avisar, enlace, fecha, h, pausa, plural, presentes } from './dom.js';
 import { montarDia } from './dias.js';
+import { RETO, fraseReto } from './frases.js';
 import { entrenador } from './peon.js';
 import { pieza } from './piezas.js';
 import { Tablero } from './tablero.js';
@@ -7,7 +8,7 @@ import { Tablero } from './tablero.js';
 const PENSAR_MS = 650;
 const boton = (texto, alPulsar, clase = 'secundario') => h('button', { type: 'button', class: clase, onclick: alPulsar }, texto);
 const marcaDe = ({ jugadas, ganadas }) => (jugadas ? `You won ${ganadas} of ${jugadas}` : 'New');
-const cara = ({ pieza: tipo }) => h('div', { class: 'bot-cara' }, pieza('b', tipo));
+export const cara = ({ pieza: tipo }) => h('div', { class: 'bot-cara' }, pieza('b', tipo));
 const renglon = (usuario, bot, primero) => h('li', { class: 'bot' }, cara(bot),
   h('div', { class: 'bot-texto' }, h('h3', {}, bot.nombre), h('p', {}, bot.lema), h('p', { class: 'tenue' }, bot.dato)),
   h('div', { class: 'bot-nivel' }, h('strong', {}, String(bot.rating)), h('span', { class: 'tenue' }, marcaDe(bot.marca))),
@@ -26,13 +27,16 @@ export async function verBots(vista, { partes: [usuario] }) {
 const posicionDe = (fen) => fen.split(' ', 4).join(' ');
 const FINALES = { gano: ['You won. Well played.', 'contento'], perdio: ['Good fight. Want another go?', 'atento'], tablas: ['A draw. Close game.', 'atento'] };
 
-export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
+export async function verPartidaBot(vista, { partes: [usuario, id], consulta, alSalir }) {
   const bot = await api(`bot/${usuario}/${id}`);
+  let reto = consulta.has('challenge');
+  let marca = 0;
   let mover = () => {};
   alSalir(alFlechear((sentido) => mover(sentido)));
 
   function empezar(actual) {
     const color = actual.color ?? (Math.random() < 0.5 ? 'w' : 'b');
+    const contrario = color === 'w' ? 'b' : 'w';
     const jugadas = [];
     let vistaEn = 0;
     let ocupado = true;
@@ -43,11 +47,13 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
     let decision = null;
     let guiando = false;
     let guiada = false;
+    let limpias = 0;
 
     const tablero = new Tablero({ orientacion: color, alJugar: (jugada) => responder(jugada), etiqueta: `Game against ${actual.nombre}` });
-    const maestro = entrenador(actual.tipo === 'debilidad' ? actual.regla : actual.lema);
+    const maestro = entrenador(reto ? `Make ${RETO} moves without a blunder. Take your time.` : actual.tipo === 'debilidad' ? actual.regla : actual.lema);
     const controles = h('div', { class: 'acciones' });
     const hueco = h('div', { class: 'hueco' });
+    const marcador = h('div', { class: 'reto hueco' });
     const lista = h('p', { class: 'apertura-jugadas bot-jugadas' });
     const fenEn = (n) => (n ? jugadas[n - 1].fen : actual.inicio);
     const uciEn = (n) => (n ? jugadas[n - 1].uci : (actual.previas.at(-1) ?? null));
@@ -70,7 +76,13 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
       controles.querySelector('.principal')?.focus({ preventScroll: true });
     };
 
-    const normales = () => ofrecer(
+    const alEntrenamiento = (clase) => enlace(`/panel/${usuario}`, { class: clase }, 'Go to my training');
+
+    const contar = (caida) => reto && marcador.replaceChildren(
+      h('div', { class: 'racha', 'aria-hidden': 'true' }, Array.from({ length: RETO }, (_, i) => h('i', { class: i < limpias ? 'lleno' : caida && i === limpias ? 'caida' : '' }))),
+      h('p', { class: caida ? null : 'tenue' }, caida ?? fraseReto({ limpias, marca })));
+
+    const normales = () => (reto ? ofrecer(alEntrenamiento('secundario')) : ofrecer(
       actual.tipo === 'apertura' && boton(guiando ? 'Hide the plan' : 'Show the plan', () => {
         guiando = !guiando;
         situar();
@@ -78,8 +90,8 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
         if (!guiando) maestro.decir('You are on your own now.');
       }),
       jugadas.some(({ mia }) => mia) && boton('Take back', deshacer),
-      boton('Resign', () => cerrar(color === 'w' ? 'b' : 'w')),
-    );
+      boton('Resign', () => cerrar(contrario)),
+    ));
 
     async function guiar() {
       if (!guiando || ocupado || cerrada) return;
@@ -183,6 +195,14 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
       if (!tablero.nodo.isConnected || turnoVisto !== tablero.turno) return;
       volverAlFinal();
       const { juicio } = resultado;
+      if (reto) {
+        if (juicio?.aviso) return void caer(juicio.aviso);
+        if (resultado.fin === contrario) return void caer({ texto: 'Checkmate. This one slipped away slowly.', respuesta: resultado.respuesta });
+        limpias += 1;
+        marca = Math.max(marca, limpias);
+        contar();
+        if (limpias === RETO && !resultado.fin) return void superar(resultado);
+      }
       const fueraDePlan = esperada && esperada.uci !== uci;
       if (juicio?.aviso || fueraDePlan) {
         preguntar(resultado, { esperada, fueraDePlan });
@@ -192,6 +212,24 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
       else maestro.decir(juicio?.clase === 'mejor' ? 'Good move.' : juicio?.clase === 'imprecision' ? 'Playable. There was something better.' : actual.lema);
       await pausa(180);
       if (tablero.nodo.isConnected && turnoVisto === tablero.turno) await recibir(resultado);
+    }
+
+    function caer({ texto, respuesta, mejor }) {
+      const marcar = () => respuesta && tablero.flecha(respuesta.uci, 'propia');
+      marcar();
+      decision = { marcar };
+      contar(`Caught on move ${limpias + 1}.${mejor ? ` ${mejor.san} was the move.` : ''}`);
+      maestro.decir(texto);
+      ofrecer(boton('Try again', () => empezar(actual), 'principal'), alEntrenamiento('secundario'));
+    }
+
+    function superar(resultado) {
+      reto = false;
+      maestro.decir('You survived. Now do it in your real games.', 'contento');
+      ofrecer(alEntrenamiento('principal'), boton('Play it to the end', () => {
+        maestro.decir(actual.lema);
+        recibir(resultado);
+      }));
     }
 
     function preguntar(resultado, { esperada, fueraDePlan }) {
@@ -270,8 +308,9 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
       h('div', { class: 'maestro' },
         h('div', { class: 'bot-ficha' }, cara(actual), h('div', {}, h('h1', {}, actual.nombre), h('p', { class: 'tenue' }, `Plays around ${actual.rating}. ${marcaDe(actual.marca)}.`))),
         h('p', {}, actual.dato),
-        maestro.nodo, controles, lista, hueco,
+        maestro.nodo, marcador, controles, lista, hueco,
         actual.partida && h('p', { class: 'tenue' }, enlace(`/game/${usuario}/${actual.partida}`, { class: 'texto' }, `From your game on ${fecha(actual.fecha)}`)))));
+    contar();
     tablero.poner(actual.inicio, actual.previas.at(-1) ?? null);
     if (turno(actual.inicio) === color) {
       ocupado = false;
