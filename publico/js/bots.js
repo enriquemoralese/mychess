@@ -110,6 +110,18 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
       guiar();
     }
 
+    function verEn(n, opciones) {
+      vistaEn = n;
+      tablero.limpiar();
+      tablero.permitir(false);
+      tablero.poner(fenEn(n), uciEn(n), opciones);
+      if (n === jugadas.length) decision?.marcar();
+    }
+
+    const volverAlFinal = () => {
+      if (vistaEn !== jugadas.length) verEn(jugadas.length, { callado: true });
+    };
+
     function deshacer() {
       const ultima = jugadas.findLastIndex(({ mia }) => mia);
       if (ocupado || ultima < 0) return;
@@ -125,6 +137,7 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
     const consultar = (cuerpo) => api(`bot/${usuario}/${id}`, cuerpo);
 
     async function recibir({ respuesta, fin, plan: siguiente }) {
+      volverAlFinal();
       if (respuesta) {
         jugadas.push({ ...respuesta, mia: false });
         tablero.limpiar();
@@ -168,29 +181,31 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
         return;
       }
       if (!tablero.nodo.isConnected || turnoVisto !== tablero.turno) return;
+      volverAlFinal();
       const { juicio } = resultado;
       const fueraDePlan = esperada && esperada.uci !== uci;
       if (juicio?.aviso || fueraDePlan) {
-        preguntar(resultado, { uci, esperada, fueraDePlan });
+        preguntar(resultado, { esperada, fueraDePlan });
         return;
       }
-      if (juicio && ['mejor', 'gran'].includes(juicio.clase) && jugadas.length > 2) tablero.calificar(uci, juicio.clase);
       if (esperada) maestro.decir(resultado.plan ? 'That is the plan. Keep going.' : 'Opening done. Now play your game.', 'contento');
       else maestro.decir(juicio?.clase === 'mejor' ? 'Good move.' : juicio?.clase === 'imprecision' ? 'Playable. There was something better.' : actual.lema);
       await pausa(180);
       if (tablero.nodo.isConnected && turnoVisto === tablero.turno) await recibir(resultado);
     }
 
-    function preguntar(resultado, { uci, esperada, fueraDePlan }) {
+    function preguntar(resultado, { esperada, fueraDePlan }) {
       const { juicio } = resultado;
       const grave = juicio?.aviso;
+      const marcar = () => {
+        if (grave?.respuesta) tablero.flecha(grave.respuesta.uci, 'propia');
+      };
+      marcar();
       if (grave) {
         avisos += 1;
-        tablero.calificar(uci, juicio.clase);
-        if (grave.respuesta) tablero.flecha(grave.respuesta.uci, 'propia');
         maestro.decir(grave.texto);
       } else maestro.decir(`Your opening plays ${esperada.san} here.`);
-      decision = () => {
+      const retirar = () => {
         decision = null;
         ocupado = false;
         corregidas += 1;
@@ -202,7 +217,8 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
         if (fueraDePlan || !guiando) maestro.decir(fueraDePlan ? `Try ${esperada.san}. It keeps you in the opening.` : 'Look again. What can they take?', 'pensando');
         normales();
       };
-      ofrecer(boton('Take it back', () => decision?.(), 'principal'), boton('Play on', () => {
+      decision = { marcar };
+      ofrecer(boton('Take it back', retirar, 'principal'), boton('Play on', () => {
         decision = null;
         maestro.decir('Your call. Let\'s see.');
         recibir(resultado);
@@ -241,16 +257,12 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
     }
 
     mover = (sentido) => {
-      if (decision && sentido < 0) return void decision();
-      if (ocupado) return;
       const nueva = Math.max(0, Math.min(jugadas.length, vistaEn + sentido));
       if (nueva === vistaEn) return;
+      if (ocupado) return void verEn(nueva);
       if (nueva === jugadas.length) return void situar();
       tablero.interrumpir();
-      tablero.limpiar();
-      tablero.permitir(false);
-      vistaEn = nueva;
-      tablero.poner(fenEn(nueva), uciEn(nueva));
+      verEn(nueva);
     };
 
     vista.replaceChildren(h('section', { class: 'leccion' },

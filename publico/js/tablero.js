@@ -3,11 +3,12 @@ import { h, pausa, quieto } from './dom.js';
 import { trazarFlecha } from './flechas.js';
 import { insignia } from './insignias.js';
 import { leerFen, pieza } from './piezas.js';
-import { sonar } from './sonido.js';
+import { sonar, sonidoDe } from './sonido.js';
 
 const NOMBRES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
 const COLORES = { w: 'white', b: 'black' };
 const FLECHAS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const CORONAS = ['q', 'n', 'r', 'b'];
 const LLEGADA_LENTA = 0.3;
 const RETRASOS = [0, 70, 140];
 
@@ -65,11 +66,11 @@ export class Tablero {
     nodo.style.transform = `translate(${columna * 100}%, ${fila * 100}%)`;
   }
 
-  poner(fen, uci = null) {
+  poner(fen, uci = null, { callado = false } = {}) {
     this.quitarCalificacion();
     this.capaFlechas.replaceChildren();
     const deseadas = leerFen(fen);
-    if (this.sonoro && uci && this.fen && this.fen !== fen) sonar(deseadas.size < this.piezas.size ? 'captura' : 'mueve', this.nodo.classList.contains('despacio') ? LLEGADA_LENTA : 0);
+    if (this.sonoro && !callado && uci && this.fen && this.fen !== fen) sonar(sonidoDe(fen, deseadas.size < this.piezas.size), this.nodo.classList.contains('despacio') ? LLEGADA_LENTA : 0);
     const actuales = this.piezas;
     const siguientes = new Map();
     const libres = new Map(actuales);
@@ -379,13 +380,30 @@ export class Tablero {
   }
 
   pedirCoronacion(opciones) {
-    const cerrar = () => menu.remove();
-    const menu = h('div', { class: 'coronacion', role: 'dialog', 'aria-label': 'Choose a piece' },
-      opciones.map((opcion) =>
-        h('button', { type: 'button', 'aria-label': NOMBRES[opcion.promotion], onclick: () => { cerrar(); this.jugar(opcion); } }, pieza(opcion.color, opcion.promotion))),
-      h('button', { type: 'button', class: 'cancelar', onclick: () => { cerrar(); this.devolver(opciones[0].from); this.permitir(true); } }, 'Cancel'));
+    const [{ from: origen, to: destino }] = opciones;
+    const [columna, fila] = this.lugar(destino);
+    const cerrar = () => {
+      document.removeEventListener('pointerdown', fuera, true);
+      menu.remove();
+    };
+    const cancelar = () => {
+      cerrar();
+      this.devolver(origen);
+      this.permitir(true);
+    };
+    const fuera = ({ target }) => {
+      if (!menu.isConnected) cerrar();
+      else if (!menu.contains(target)) cancelar();
+    };
+    const piezas = CORONAS.map((tipo) => opciones.find(({ promotion }) => promotion === tipo)).map((opcion) =>
+      h('button', { type: 'button', 'aria-label': NOMBRES[opcion.promotion], onclick: () => { cerrar(); this.jugar(opcion); } }, pieza(opcion.color, opcion.promotion)));
+    const menu = h('div', { class: `coronacion${fila ? ' desde-abajo' : ''}`, role: 'dialog', tabindex: -1, 'aria-label': 'Choose a piece', onkeydown: (evento) => evento.key === 'Escape' && cancelar() },
+      piezas, h('button', { type: 'button', class: 'cancelar', 'aria-label': 'Cancel', onclick: cancelar }, h('svg', { viewBox: '0 0 10 10', 'aria-hidden': 'true' }, h('path', { d: 'M1.5 1.5l7 7M8.5 1.5l-7 7' }))));
+    menu.style.left = `${columna * 12.5}%`;
+    this.colocar(this.piezas.get(origen).nodo, destino);
     this.nodo.append(menu);
-    menu.querySelector('button').focus();
+    document.addEventListener('pointerdown', fuera, true);
+    menu.focus({ preventScroll: true });
   }
 
   devolver(casilla) {

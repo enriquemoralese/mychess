@@ -87,3 +87,22 @@ test('rechaza lo que no cuadra', async () => {
   assert.equal((await pedir('apertura/demo', { lado: 'blancas', linea: 'falsa', acierto: true })).estado, 400);
   assert.equal((await pedir('apertura/demo', { lado: 'otro', id: 'x' })).estado, 400);
 });
+
+test('en la partida no salen insignias y las flechas solo recorren, nunca retiran una jugada', async () => {
+  const codigo = await readFile(new URL('../publico/js/bots.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(codigo, /calificar\(/);
+  const mover = codigo.slice(codigo.indexOf('mover = (sentido)'), codigo.indexOf("class: 'leccion'"));
+  assert.match(mover, /if \(ocupado\) return void verEn/);
+  assert.doesNotMatch(mover, /retirar|pop\(/);
+});
+
+test('si el alumno recorría jugadas, la respuesta del bot parte de la última posición y sin sonido de más', async () => {
+  const codigo = await readFile(new URL('../publico/js/bots.js', import.meta.url), 'utf8');
+  assert.match(codigo, /async function recibir\([^)]*\) \{\n\s+volverAlFinal\(\);/);
+  assert.match(codigo, /volverAlFinal = \(\) => \{\n.*verEn\(jugadas\.length, \{ callado: true \}\)/);
+});
+
+test('el menú de coronación ofrece primero la dama', async () => {
+  const codigo = await readFile(new URL('../publico/js/tablero.js', import.meta.url), 'utf8');
+  assert.match(codigo, /const CORONAS = \['q', 'n', 'r', 'b'\];/);
+});

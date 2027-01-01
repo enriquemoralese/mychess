@@ -37,5 +37,7 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Los bots salen de las partidas del alumno y fallan como gente de su nivel. `FILO` separa los niveles: sin él, el de 1500 solo le ganaba al de 900 dos de cada tres | `pruebas/bots.test.js` |
 | Permitir mate en 1 o 2 siempre es grave, aunque la partida ya estuviera perdida. Cada comentario dice de quién es el error y si el otro lo aprovechó | `pruebas/revision.test.js` |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
+| Las insignias de calificación salen en análisis y revisiones; en una partida contra bots el entrenador avisa con texto y flecha | `pruebas/partida-bot.test.js` |
+| Sonidos propios de madera: tono fijo que se apaga pronto. Mover, comer y dar jaque suenan distinto; el zumbido solo avisa que el rey sigue en jaque | `pruebas/sonido.test.js` |
 | Toda jugada tiene calificación con insignia, y la portada solo usa partidas legales evaluadas por el motor | `pruebas/calificaciones.test.js` |
 | Flecha verde y fantasma naranja coral: «la jugada que convenía»; flecha blanca, «la tuya»; flecha ámbar, notas del usuario. Piezas y símbolos propios. El tablero verde y crema lo eligió Enrique; sin arte copiado de Chess.com | Aprobación visual |

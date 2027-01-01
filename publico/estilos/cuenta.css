@@ -3,7 +3,11 @@
 .ramas a { padding: 6px 16px; border-radius: 5px; color: var(--suave); font-size: 15px; font-weight: 600; line-height: 1.4; text-decoration: none; }
 .ramas a:hover { color: var(--tinta); } .ramas a[aria-current] { background: var(--pista); color: var(--tinta); }
 .ramas + .marco > .leccion { padding-top: 24px; }
-@media (min-width: 1001px) { .ramas + .marco > .leccion { grid-template-columns: minmax(0, min(820px, 52vw, calc(100vh - 200px))) minmax(320px, 1fr); } }
+@media (min-width: 1001px) {
+  .marco { --cima: 84px; } .ramas + .marco { --cima: 125px; }
+  .marco:has(> .leccion:not(.revision)) { padding-bottom: 0; }
+  .marco > .leccion:not(.revision) { --lado: min(820px, 52vw, calc(100vh - var(--cima) - 48px)); grid-template-columns: minmax(0, var(--lado)) minmax(320px, 1fr); padding: calc((100vh - var(--cima) - var(--lado)) / 2) 0; }
+}
 .fugas + .mas { margin-top: 28px; } .fugas + .mas .fugas, .perfil-mas > div { color: var(--tinta); }
 .perfil-mas { padding-top: 32px; border-top: 1px solid var(--linea); } .perfil-mas > summary { font-size: 18px; } .perfil-mas .seccion:first-child { border-top: 0; }
 @media (max-width: 600px) { .ramas { padding: 0 20px; } }

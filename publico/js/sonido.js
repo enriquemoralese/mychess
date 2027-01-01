@@ -1,3 +1,4 @@
+import { Chess } from '/chess.js';
 import { h } from './dom.js';
 
 const GUARDADO = 'mychess-sonido';
@@ -29,6 +30,7 @@ function despertar() {
 
 function envolver(destino, inicio, volumen, dura) {
   const nivel = destino.createGain();
+  nivel.gain.value = 0;
   nivel.gain.setValueAtTime(0.0001, inicio);
   nivel.gain.exponentialRampToValueAtTime(volumen, inicio + 0.002);
   nivel.gain.exponentialRampToValueAtTime(0.0001, inicio + dura);
@@ -36,47 +38,73 @@ function envolver(destino, inicio, volumen, dura) {
   return nivel;
 }
 
-function golpe(destino, inicio, { tono, brillo, volumen, dura }) {
-  const madera = destino.createOscillator();
-  madera.frequency.setValueAtTime(tono * 1.7, inicio);
-  madera.frequency.exponentialRampToValueAtTime(tono, inicio + dura * 0.4);
-  madera.connect(envolver(destino, inicio, volumen, dura));
-  madera.start(inicio);
-  madera.stop(inicio + dura);
+function vibrar(destino, inicio, tono, volumen, apagado) {
+  const nivel = destino.createGain();
+  nivel.gain.setValueAtTime(0, inicio);
+  nivel.gain.linearRampToValueAtTime(volumen, inicio + 0.0012);
+  nivel.gain.setTargetAtTime(0, inicio + 0.0012, apagado);
+  nivel.connect(salida);
+  const onda = destino.createOscillator();
+  onda.frequency.value = tono;
+  onda.connect(nivel);
+  onda.start(inicio);
+  onda.stop(inicio + apagado * 9);
+}
+
+function rozar(destino, inicio, volumen, tope) {
+  const filtro = destino.createBiquadFilter();
+  filtro.type = 'lowpass';
+  filtro.frequency.value = tope;
+  filtro.Q.value = 0.3;
   const roce = destino.createBufferSource();
   roce.buffer = ruido;
-  const filtro = destino.createBiquadFilter();
-  filtro.type = 'bandpass';
-  filtro.frequency.value = brillo;
-  filtro.Q.value = 1.1;
-  roce.connect(filtro).connect(envolver(destino, inicio, volumen * 0.9, dura * 0.45));
-  roce.start(inicio);
-  roce.stop(inicio + dura);
+  roce.connect(filtro).connect(envolver(destino, inicio, volumen, 0.022));
+  roce.start(inicio, Math.random() * 0.2, 0.03);
+}
+
+const MADERA = [[1, 1, 0.026], [2.32, 0.62, 0.016], [4.25, 0.3, 0.009], [6.63, 0.12, 0.005]];
+
+function golpe(destino, inicio, { tono, volumen, tope, largo = 1 }) {
+  const natural = tono * (0.97 + Math.random() * 0.06);
+  for (const [razon, parte, apagado] of MADERA) vibrar(destino, inicio, natural * razon, volumen * parte, apagado * largo);
+  rozar(destino, inicio, volumen * 0.9, tope);
 }
 
 function zumbar(destino, inicio) {
   const filtro = destino.createBiquadFilter();
   filtro.type = 'lowpass';
-  filtro.frequency.value = 1100;
-  for (const pulso of [0, 0.13]) filtro.connect(envolver(destino, inicio + pulso, 0.2, 0.16));
-  for (const tono of [118, 125]) {
-    const sierra = destino.createOscillator();
-    sierra.type = 'sawtooth';
-    sierra.frequency.value = tono;
-    sierra.connect(filtro);
-    sierra.start(inicio);
-    sierra.stop(inicio + 0.3);
+  filtro.frequency.value = 620;
+  const nivel = destino.createGain();
+  nivel.gain.value = 0;
+  for (const pulso of [inicio, inicio + 0.12]) {
+    nivel.gain.setValueAtTime(0, pulso);
+    nivel.gain.linearRampToValueAtTime(0.7, pulso + 0.006);
+    nivel.gain.setValueAtTime(0.7, pulso + 0.07);
+    nivel.gain.linearRampToValueAtTime(0, pulso + 0.095);
   }
+  filtro.connect(nivel).connect(salida);
+  const onda = destino.createOscillator();
+  onda.type = 'square';
+  onda.frequency.value = 138;
+  onda.connect(filtro);
+  onda.start(inicio);
+  onda.stop(inicio + 0.24);
 }
 
 const SONIDOS = {
-  mueve: (destino, inicio) => golpe(destino, inicio, { tono: 210, brillo: 1500, volumen: 2.7, dura: 0.19 }),
+  mueve: (destino, inicio) => golpe(destino, inicio, { tono: 205, volumen: 1.6, tope: 1500 }),
   captura: (destino, inicio) => {
-    golpe(destino, inicio, { tono: 330, brillo: 3200, volumen: 1.3, dura: 0.1 });
-    golpe(destino, inicio + 0.035, { tono: 150, brillo: 1100, volumen: 2, dura: 0.24 });
+    golpe(destino, inicio, { tono: 390, volumen: 0.5, tope: 2400 });
+    golpe(destino, inicio + 0.055, { tono: 165, volumen: 1.1, tope: 1300 });
+  },
+  jaque: (destino, inicio) => {
+    golpe(destino, inicio, { tono: 205, volumen: 1.2, tope: 1500 });
+    golpe(destino, inicio + 0.085, { tono: 540, volumen: 0.7, tope: 2600, largo: 1.5 });
   },
   zumbido: zumbar,
 };
+
+export const sonidoDe = (fen, captura) => (new Chess(fen).inCheck() ? 'jaque' : captura ? 'captura' : 'mueve');
 
 export function sonar(nombre, espera = 0) {
   if (contexto?.state !== 'running' || !conSonido()) return;

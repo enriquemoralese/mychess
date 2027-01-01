@@ -93,8 +93,10 @@ button:disabled { opacity: .5; cursor: default; }
 .insignia .disco { fill: var(--clase); } .insignia .base { fill: rgb(0 0 0 / .38); } .insignia .lleno { fill: #fff; }
 .insignia .linea { fill: none; stroke: #fff; stroke-width: 3.6; }
 .relieve-signo .lleno { fill: color-mix(in srgb, var(--clase) 74%, #000); } .relieve-signo .linea { stroke: color-mix(in srgb, var(--clase) 74%, #000); }
-.coronacion { position: absolute; inset: 30% 12%; display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; padding: 12px; background: var(--panel); border: 1px solid var(--acento); border-radius: 8px; z-index: 6; }
-.coronacion .cancelar { grid-column: 1 / -1; color: var(--suave); }
+.coronacion { position: absolute; top: 0; width: 12.5%; display: flex; flex-direction: column; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / .5); z-index: 6; outline: none; }
+.coronacion.desde-abajo { top: auto; bottom: 0; flex-direction: column-reverse; }
+.coronacion button { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; } .coronacion button:hover, .coronacion button:focus-visible { background: #dfe8d2; outline: none; }
+.coronacion .cancelar { display: grid; place-items: center; aspect-ratio: 2; background: #f0f0f0; } .coronacion .cancelar svg { width: 17%; fill: none; stroke: #8b8987; stroke-width: 2; }
 
 .inicio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max(560px, min(36vw, 100vh - 300px))); gap: 80px; align-items: center; min-height: 100vh; padding-top: 48px; }
 .inicio h1 { font-size: clamp(72px, calc((100vw - 720px) / 3.8), 136px); margin-bottom: 24px; margin-left: -.04em; }
