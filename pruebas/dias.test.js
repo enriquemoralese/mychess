@@ -89,3 +89,10 @@ test('la meta diaria va en una sola línea, con la letra dentro del círculo de 
   for (const nombre of ['dia', 'dia-racha', 'semana']) assert.match(estilo, new RegExp(`^\\.${nombre} \\{[^}]*display: flex`, 'm'));
   assert.match(codigo, /h\('i', \{ 'aria-hidden': 'true' \}, letra\.format\(dia\)\)/);
 });
+
+test('en Today la meta diaria queda al pie de la ventana y lo demás se centra en lo que sobra', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const estilo = await readFile(new URL('../publico/estilos/dias.css', import.meta.url), 'utf8');
+  assert.match(estilo, /^\.con-dia \{ display: flex; flex-direction: column; min-height: calc\(100vh - 125px\); \}/m);
+  assert.match(estilo, /^\.con-dia \.hoy, \.con-dia \.final \{ flex: 1; align-content: center;/m);
+});

@@ -3,7 +3,7 @@ import { seguirHistoria } from './historia.js';
 import { seccion, tabla } from './secciones.js';
 import { api, avisar, fecha, h, plural } from './dom.js';
 
-const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
+const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', 'clásica': 'classical', diaria: 'daily' };
 const DESENLACES = { 1: 'won', 0: 'lost', 0.5: 'drew' };
 const COLORES = { w: 'White', b: 'Black' };
 const RECIENTES = 30;

@@ -1,15 +1,16 @@
 import { api, enlace, h, plural } from './dom.js';
 import { hito } from './frases.js';
 import { seguirHistoria } from './historia.js';
+import { sitioDe } from './sitio.js';
 
-const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
+const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', 'clásica': 'classical', diaria: 'daily' };
 const mesYAnio = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' });
 const guardadas = new Map();
 
-export function lineaCuenta({ titulo, liga, desde }) {
+export function lineaCuenta({ titulo, liga, desde }, sitio = 'Chess.com') {
   const partes = [titulo, liga && `${liga} league`].filter(Boolean);
-  if (desde) partes.push(`on Chess.com since ${mesYAnio.format(desde)}`);
-  else if (partes.length) partes.push('on Chess.com');
+  if (desde) partes.push(`on ${sitio} since ${mesYAnio.format(desde)}`);
+  else if (partes.length) partes.push(`on ${sitio}`);
   return partes.join(', ');
 }
 
@@ -61,7 +62,7 @@ export function cabecera(usuario, panel) {
   const linea = h('p', { class: 'de-cuenta tenue' });
   conCuenta(usuario, (cuenta) => {
     if (!cuenta) return;
-    linea.textContent = lineaCuenta(cuenta);
+    linea.textContent = lineaCuenta(cuenta, sitioDe(usuario).sitio);
     if (cuenta.foto && !foto.classList.contains('con-foto')) ponerFoto(foto, usuario);
   });
   return h('section', { class: 'cabecera' },

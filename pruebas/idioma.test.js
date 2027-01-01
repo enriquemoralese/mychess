@@ -3,7 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { test } from 'node:test';
 
 const ESPANOL = /[áéíóúñ¿¡]|\b(el|la|los|las|que|con|una|tu|tus|del|contra|errores)\b/i;
-const CLAVES_GUARDADAS = new Set(['rápida']);
+const CLAVES_GUARDADAS = new Set(['rápida', 'clásica']);
 
 test('ningún texto visible queda en español', async () => {
   const raiz = new URL('../', import.meta.url);

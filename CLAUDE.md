@@ -3,7 +3,7 @@
 Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfaz en `publico/` con módulos nativos y sin compilación.
 
 - `juez.js` evalúa todas las respuestas posibles de un ejercicio antes de que el alumno mueva, para contestar sin espera.
-- `chesscom.js` descarga en serie y con cliente identificado. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
+- `sitios.js` elige de dónde se baja: `usuario` es Chess.com y `usuario@lichess` es Lichess, y cada uno tiene su carpeta. `chesscom.js` y `lichess.js` descargan en serie con `descarga.js`, con cliente identificado; `lichess.js` convierte cada partida a la forma de Chess.com, así que nada más cambia. `motor.js` reparte posiciones entre procesos de Stockfish y los cierra tras un minuto sin uso.
 - `analisis.js` evalúa y clasifica; `explicar.js` redacta; `panel.js` resume y arma lecciones; `habilidades.js` compara por cantidad de partidas con cada rango; `patrones.js` describe cómo cuelga piezas cada quien; `mision.js` elige la única meta vigente y cuenta la racha; `repaso.js` espacia los ejercicios; `dias.js` lleva la meta diaria y la racha; `publico/js/novedades.js` trae las partidas nuevas.
 - `historial.js` baja todos los meses una sola vez y luego solo el mes en curso; un mes que falla no detiene a los demás. De ahí salen `trayectoria.js` (progreso, mejor rating y aperturas), `finales.js` (cómo terminan las derrotas, con el motor en segundo plano) y `momentos.js` (hora del día y rachas). `cuenta.js` trae foto, liga y antigüedad; `acertijos.js`, los acertijos de Chess.com. En la interfaz, `historia.js` sondea cada ruta hasta que termina.
 - `libro.js` abre `recursos/libro.json.gz`: 32,888 posiciones de apertura con cuántas partidas y puntos tuvo cada jugada en cinco niveles (4.77 millones de partidas públicas de Lichess, junio de 2025, CC0) y la evaluación del motor desde blancas. Se reconstruye con `scripts/aperturas.sql` (DuckDB) y `scripts/aperturas.js`. `aperturas.js` recomienda y arma las líneas; `humano.js` imita cómo elige jugada la gente de cada nivel, con pesos ajustados a 11,490 posiciones reales (`recursos/humano.json`); `bots.js` arma los bots con las partidas del alumno.
@@ -20,7 +20,8 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | Las explicaciones solo afirman hechos comprobables en el tablero o en la línea del motor | `pruebas/explicar.test.js` |
 | Solo acceso local y sin salir de `publico/` | `pruebas/servidor.test.js` |
 | Una partida guardada no se vuelve a analizar: cada revisión solo lee las nuevas. Training, History y Profile revisan solas al abrir y al volver a la pestaña, con 2 minutos de descanso | `pruebas/novedades.test.js` |
-| Consultas a Chess.com en serie | `pruebas/chesscom.test.js` |
+| Consultas en serie a cada sitio. El historial de Lichess se pide en bloques de 500 partidas: mes por mes, Lichess frenó la descarga en el mes 17. Un mes de Lichess se vuelve a pedir durante 60 días, porque cuenta por fecha de inicio y una partida por correspondencia termina después | `pruebas/chesscom.test.js` y `pruebas/lichess.test.js` |
+| El rating se muestra en la escala de su sitio. Para elegir jugadas y aperturas, el de Lichess se pasa a la de Chess.com (`nivelChesscom`), que es la de los modelos | `pruebas/lichess.test.js` |
 | Ningún texto visible en español | `pruebas/idioma.test.js` |
 | Movimientos, selección, pista y destino del fantasma se resaltan en amarillo; el rojo solo marca errores | `pruebas/calificaciones.test.js` |
 | El entrenador habla en frases de 12 palabras o menos | `pruebas/mision.test.js` |

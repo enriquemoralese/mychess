@@ -31,3 +31,8 @@
   .retrato.grande { width: 64px; height: 64px; font-size: 30px; }
   .de-cuenta, .mejor-rating { min-height: 3em; }
 }
+.entrada-titulo { display: flex; justify-content: space-between; align-items: center; } .entrada-titulo > label { font-weight: 600; }
+.sitios { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--linea); border-radius: 8px; }
+.sitios label { position: relative; padding: 4px 12px; border-radius: 5px; color: var(--suave); font-size: 15px; font-weight: 600; line-height: 1.4; cursor: pointer; } .sitios label:hover { color: var(--tinta); }
+.sitios label:has(:checked) { background: var(--pista); color: var(--tinta); } .sitios label:has(:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+.sitios input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

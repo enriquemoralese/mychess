@@ -18,9 +18,11 @@ export const VEREDICTO = {
   plan: 'Your position slips away.',
 };
 
-export const diagnostico = (mision) => (mision.etapa === 'practica' || mision.decisivas
-  ? { entrada: 'What keeps beating', titulo: VEREDICTO[mision.tema], porque: motivo(mision), consejo: mision.dato ?? mision.regla }
-  : { entrada: 'The mission of', titulo: mision.titulo, porque: null, consejo: saludo(mision) });
+export const presentar = ({ nombre, lema }) => `Meet ${nombre}. ${lema}`;
+
+export const diagnostico = (mision, bot) => (mision.etapa === 'practica' || mision.decisivas
+  ? { titulo: VEREDICTO[mision.tema], porque: motivo(mision), consejo: bot ? presentar(bot) : (mision.dato ?? mision.regla) }
+  : { titulo: mision.titulo, porque: null, consejo: saludo(mision) });
 
 export const RETO = 15;
 export const fraseReto = ({ limpias, marca = 0 }) => `${limpias} of ${RETO} moves without a blunder${marca > limpias ? `. Your best: ${marca}` : ''}`;

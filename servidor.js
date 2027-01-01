@@ -7,12 +7,13 @@ import { Acertijos } from './lib/acertijos.js';
 import { Almacen } from './lib/almacen.js';
 import { Aperturas } from './lib/aperturas.js';
 import { anotarBot, armarBots, Bots, finDe, partidaDeBot, retadorDe } from './lib/bots.js';
-import { ErrorChesscom, usuarioValido } from './lib/chesscom.js';
 import { Cuentas } from './lib/cuenta.js';
+import { ErrorSitio } from './lib/descarga.js';
 import { anotar, elegirMeta, hechasHoy, METAS, resumirDias, sembrar } from './lib/dias.js';
 import { Entrenador } from './lib/entrenador.js';
 import { Finales } from './lib/finales.js';
 import { Historial } from './lib/historial.js';
+import { nivelChesscom } from './lib/humano.js';
 import { Juez } from './lib/juez.js';
 import { armarMomentos } from './lib/momentos.js';
 import { abrirLibro } from './lib/libro.js';
@@ -22,6 +23,7 @@ import { moverUci } from './lib/notacion.js';
 import { armarLeccion, conPreludio, ratingActual, resumir } from './lib/panel.js';
 import { pendientes, programar } from './lib/repaso.js';
 import { Revisor } from './lib/revision.js';
+import { esDeLichess, nombreDe, usuarioValido } from './lib/sitios.js';
 import { TEMAS } from './lib/temas.js';
 import { armarTrayectoria, mejoresRatings } from './lib/trayectoria.js';
 
@@ -33,6 +35,7 @@ const INICIO = new Chess().fen();
 const UCI = /^[a-h][1-8][a-h][1-8][qrbn]?$/;
 const ID = /^[a-f0-9]{16}$/;
 const MINIMO_GUARDAR = 10;
+const NIVEL_MINIMO = 100;
 const CUERPO_MAXIMO = 6_000_000;
 const CABECERAS = {
   'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'",
@@ -48,6 +51,7 @@ class ErrorHttp extends Error {
   }
 }
 
+const nivelDe = (usuario, rating) => (esDeLichess(usuario) ? Math.max(NIVEL_MINIMO, nivelChesscom(rating)) : rating);
 const esLocal = (anfitrion) => /^(127\.0\.0\.1|localhost)(:\d+)?$/.test(anfitrion ?? '');
 
 async function leerCuerpo(peticion) {
@@ -67,7 +71,7 @@ async function leerCuerpo(peticion) {
 }
 
 function exigirUsuario(usuario) {
-  if (typeof usuario !== 'string' || !usuarioValido(usuario)) throw new ErrorHttp(400, 'Enter a valid Chess.com username');
+  if (typeof usuario !== 'string' || !usuarioValido(usuario)) throw new ErrorHttp(400, 'Enter a valid username');
   return usuario.toLowerCase();
 }
 
@@ -122,14 +126,16 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
     const usuario = await exigirConocido(nombre);
     const [analisis, estado] = await Promise.all([almacen.analisis(usuario), almacen.aperturas(usuario)]);
     if (!analisis.length) throw new ErrorHttp(404, 'I need a few of your games first.');
-    return { usuario, analisis, estado, rating: ratingActual(analisis) ?? 600 };
+    const rating = ratingActual(analisis) ?? 600;
+    return { usuario, analisis, estado, rating, nivel: nivelDe(usuario, rating) };
   };
 
   const catalogo = async (nombre) => {
-    const { usuario, analisis, estado, rating } = await conPartidas(nombre);
-    const { lados } = aperturas.resumen(usuario, rating, analisis, estado);
+    const { usuario, analisis, estado, rating, nivel } = await conPartidas(nombre);
+    const { lados } = aperturas.resumen(usuario, nivel, analisis, estado);
     const [previos, mision] = await Promise.all([almacen.bots(usuario), almacen.mision(usuario)]);
-    return { usuario, analisis, estado, rating, lista: armarBots({ rating, analisis, lados, mision: armarMision(analisis, mision, {})?.tema, estado: previos }) };
+    const lista = armarBots({ rating, analisis, lados, mision: armarMision(analisis, mision, {})?.tema, estado: previos }).map((bot) => ({ ...bot, nivel: nivelDe(usuario, bot.rating) }));
+    return { usuario, analisis, estado, rating, nivel, lista };
   };
 
   const elegirBot = async (nombre, id) => {
@@ -237,18 +243,18 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
       return resumirDias(await cambiarDias(usuario, (dias) => (id ? anotar(dias, id, reloj()) : elegirMeta(dias, meta, reloj()))), reloj());
     },
     'GET aperturas': async ([nombre]) => {
-      const { usuario, analisis, estado, rating } = await conPartidas(nombre);
-      return aperturas.resumen(usuario, rating, analisis, estado);
+      const { usuario, analisis, estado, rating, nivel } = await conPartidas(nombre);
+      return { ...aperturas.resumen(usuario, nivel, analisis, estado), rating };
     },
     'GET apertura': async ([nombre, lado]) => {
-      const { usuario, analisis, estado, rating } = await conPartidas(nombre);
-      const leccion = aperturas.leccion(usuario, rating, analisis, estado, lado);
+      const { usuario, analisis, estado, nivel } = await conPartidas(nombre);
+      const leccion = aperturas.leccion(usuario, nivel, analisis, estado, lado);
       if (!leccion?.lineas.length) throw new ErrorHttp(404, 'There is no opening to learn here yet.');
       return leccion;
     },
     'POST apertura': async ([nombre], { lado, id, linea, acierto }) => {
-      const { usuario, analisis, estado, rating } = await conPartidas(nombre);
-      const leccion = aperturas.leccion(usuario, rating, analisis, estado, lado);
+      const { usuario, analisis, estado, rating, nivel } = await conPartidas(nombre);
+      const leccion = aperturas.leccion(usuario, nivel, analisis, estado, lado);
       if (!leccion) throw new ErrorHttp(400, 'Invalid opening');
       if (linea !== undefined) {
         if (!leccion.lineas.some((otra) => otra.id === linea) || typeof acierto !== 'boolean') throw new ErrorHttp(400, 'Invalid line');
@@ -258,19 +264,19 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
         if (![leccion.elegida, ...leccion.otras].some((otra) => otra.id === id)) throw new ErrorHttp(400, 'Invalid opening');
         await almacen.actualizarAperturas(usuario, (previo) => ({ ...previo, elegidas: { ...previo?.elegidas, [lado]: id } }));
       }
-      return aperturas.resumen(usuario, rating, analisis, await almacen.aperturas(usuario));
+      return { ...aperturas.resumen(usuario, nivel, analisis, await almacen.aperturas(usuario)), rating };
     },
     'GET bots': async ([nombre]) => {
       const { lista, rating } = await catalogo(nombre);
       return { rating, bots: lista };
     },
     'GET bot': async ([nombre, id]) => {
-      const { bot, usuario, rating, analisis, estado } = await elegirBot(nombre, id);
+      const { bot, usuario, nivel, analisis, estado } = await elegirBot(nombre, id);
       if (bot.tipo !== 'apertura') return bot;
-      return { ...bot, plan: aperturas.guia(usuario, rating, analisis, estado, bot.lado, []) };
+      return { ...bot, plan: aperturas.guia(usuario, nivel, analisis, estado, bot.lado, []) };
     },
     'POST bot': async ([nombre, id], { fen, uci, jugadas = [], repetida = false }) => {
-      const { bot, usuario, rating, analisis, estado } = await elegirBot(nombre, id);
+      const { bot, usuario, nivel, analisis, estado } = await elegirBot(nombre, id);
       const tablero = exigirPosicion(fen);
       if (!Array.isArray(jugadas) || jugadas.length > 1000 || jugadas.some((jugada) => !UCI.test(jugada))) throw new ErrorHttp(400, 'Invalid game');
       const desdeInicio = bot.inicio === INICIO;
@@ -291,7 +297,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
       const contexto = { fen: actual, previas: [...bot.previas, ...hechas], numero: desdeInicio ? hechas.length : 40 + hechas.length, analisis };
       const listo = juicio && await juicio;
       const respuesta = await bots.mover(bot, { ...contexto, regalo: Boolean(listo?.aviso) });
-      const plan = bot.tipo === 'apertura' ? aperturas.guia(usuario, rating, analisis, estado, bot.lado, [...hechas, respuesta.uci]) : null;
+      const plan = bot.tipo === 'apertura' ? aperturas.guia(usuario, nivel, analisis, estado, bot.lado, [...hechas, respuesta.uci]) : null;
       return { juicio: listo, respuesta, fin: finDe(respuesta.fen), plan };
     },
     'POST consejo': async (_, { fen }) => {
@@ -302,7 +308,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
       const { usuario, bot, rating } = await elegirBot(nombre, id);
       if (![0, 0.5, 1].includes(resultado) || !Number.isInteger(jugadas) || jugadas < 0) throw new ErrorHttp(400, 'Invalid result');
       if (!Array.isArray(movimientos) || movimientos.length > 1000 || movimientos.some((uci) => !UCI.test(uci))) throw new ErrorHttp(400, 'Invalid game');
-      const partida = movimientos.length >= MINIMO_GUARDAR && ['w', 'b'].includes(color) ? partidaDeBot({ bot, usuario, rating, color, resultado, movimientos, fecha: reloj(), libro: abrir() }) : null;
+      const partida = movimientos.length >= MINIMO_GUARDAR && ['w', 'b'].includes(color) ? partidaDeBot({ bot, usuario: nombreDe(usuario), rating, color, resultado, movimientos, fecha: reloj(), libro: abrir() }) : null;
       if (partida) await almacen.guardarPartidaDeBot(usuario, partida);
       if (jugadas >= 8) await cambiarDias(usuario, (dias) => anotar(dias, `bot-${id}-${reloj()}`, reloj()));
       const estado = await almacen.actualizarBots(usuario, (previo) => anotarBot(previo, bot, resultado, guiada === true));
@@ -369,7 +375,7 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
       else if (pathname.startsWith('/foto/')) await responderFoto(respuesta, pathname.slice(6));
       else await responderArchivo(respuesta, pathname);
     } catch (error) {
-      const estado = error instanceof URIError ? 400 : error instanceof ErrorChesscom ? 502 : (error.estado ?? 500);
+      const estado = error instanceof URIError ? 400 : error instanceof ErrorSitio ? 502 : (error.estado ?? 500);
       if (estado === 500) console.error(error);
       respuesta.writeHead(estado, { ...CABECERAS, 'Content-Type': 'application/json; charset=utf-8' });
       respuesta.end(JSON.stringify({ error: estado === 500 ? 'Internal error' : error.message }));

@@ -8,7 +8,7 @@ import { Tablero } from './tablero.js';
 const PENSAR_MS = 650;
 const boton = (texto, alPulsar, clase = 'secundario') => h('button', { type: 'button', class: clase, onclick: alPulsar }, texto);
 const marcaDe = ({ jugadas, ganadas }) => (jugadas ? `You won ${ganadas} of ${jugadas}` : 'New');
-export const cara = ({ pieza: tipo }) => h('div', { class: 'bot-cara' }, pieza('b', tipo));
+const cara = ({ pieza: tipo }) => h('div', { class: 'bot-cara' }, pieza('b', tipo));
 const renglon = (usuario, bot, primero) => h('li', { class: 'bot' }, cara(bot),
   h('div', { class: 'bot-texto' }, h('h3', {}, bot.nombre), h('p', {}, bot.lema), h('p', { class: 'tenue' }, bot.dato)),
   h('div', { class: 'bot-nivel' }, h('strong', {}, String(bot.rating)), h('span', { class: 'tenue' }, marcaDe(bot.marca))),

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ErrorChesscom, descargarPartidas, usuarioValido } from '../lib/chesscom.js';
+import { descargarPartidas } from '../lib/chesscom.js';
+import { ErrorSitio } from '../lib/descarga.js';
+import { usuarioValido } from '../lib/sitios.js';
 
 const juego = (id, rules = 'chess') => ({ url: id, rules, pgn: 'x' });
 const MESES = {
@@ -34,7 +36,7 @@ test('explica los errores del servicio', async () => {
   await assert.rejects(descargarPartidas('a', 5, con(404)), /find that username/);
   await assert.rejects(descargarPartidas('a', 5, con(429)), /slow down/);
   await assert.rejects(descargarPartidas('a', 5, con(403)), { estado: 403, pasajero: false });
-  await assert.rejects(descargarPartidas('a', 5, async () => { throw new TypeError('red'); }), ErrorChesscom);
+  await assert.rejects(descargarPartidas('a', 5, async () => { throw new TypeError('red'); }), ErrorSitio);
 });
 
 test('valida el usuario', () => {

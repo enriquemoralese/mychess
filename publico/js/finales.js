@@ -22,7 +22,7 @@ function muestra({ url, fen, color, rival, fecha: dia, probabilidad }) {
   return h('article', { class: 'momento' }, tablero.nodo,
     h('h3', {}, `You still had a ${probabilidad}% chance`),
     h('p', { class: 'tenue' }, `Against ${rival}, ${fecha(dia)}`),
-    h('p', {}, h('a', { class: 'texto', href: url, target: '_blank', rel: 'noreferrer', 'aria-label': `See your game against ${rival} on Chess.com` }, 'See this game')));
+    h('p', {}, h('a', { class: 'texto', href: url, target: '_blank', rel: 'noreferrer', 'aria-label': `See your game against ${rival}` }, 'See this game')));
 }
 
 function medido({ avance, pendientes, rendiciones: { total, alcance, revisadas } }) {
@@ -64,7 +64,7 @@ function armar(nodo) {
     estado,
     pintar(datos) {
       const { avance, derrotas, hayPartidas, sinPerder, ahogados: empates } = datos;
-      const leyendo = avance.activo && !avance.completo ? 'Reading your games from Chess.com…' : '';
+      const leyendo = avance.activo && !avance.completo ? 'Reading your games…' : '';
       const vacio = hayPartidas ? 'No losses to look at yet.' : 'No games to look at yet.';
       escribir(estado, leyendo || (derrotas ? '' : vacio));
       escribir(nota, derrotas ? `${contar(derrotas, 'loss', 'losses')}${avance.completo ? '' : ' so far'}. Games under 5 moves are left out.` : '');

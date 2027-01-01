@@ -5,6 +5,7 @@ import { destino, motivo, saludo } from './frases.js';
 import { barra } from './graficas.js';
 import { EN_CURSO, trabajando, vigilarPartidas } from './novedades.js';
 import { entrenador } from './peon.js';
+import { sitioDe } from './sitio.js';
 import { Tablero } from './tablero.js';
 
 export const PRIMERAS = 8;
@@ -65,12 +66,13 @@ function tareas({ etapa, racha, total, meta, ensayo }) {
 
 function acciones(usuario, mision, { repintar }) {
   const { etapa, paso, tema, derrota, ensayo } = mision;
+  const { sitio, jugar } = sitioDe(usuario);
   if (etapa === 'practica') return [enlace(`/mission/${usuario}/${tema}`, { class: 'principal' }, mision.faltan < mision.practica ? `Continue, ${mision.faltan} left` : 'Start')];
   if (etapa === 'corregir') return [enlace(`/mission/${usuario}`, { class: 'principal' }, 'Fix it')];
   if (etapa === 'juego') {
     const antes = paso === 'derrota' ? enlace(`/game/${usuario}/${derrota.id}?analyze=1`, { class: 'principal' }, 'See why I lost')
       : paso === 'ensayo' && enlace(`/play/${usuario}/weakness`, { class: 'principal' }, `Play ${ensayo.nombre}`);
-    return [antes, h('a', { class: antes ? 'secundario' : 'principal', href: 'https://www.chess.com/play/online', target: '_blank', rel: 'noreferrer' }, 'Play on Chess.com')];
+    return [antes, h('a', { class: antes ? 'secundario' : 'principal', href: jugar, target: '_blank', rel: 'noreferrer' }, `Play on ${sitio}`)];
   }
   const siguiente = h('button', { type: 'button', class: 'principal', onclick: async () => {
     siguiente.disabled = true;
@@ -135,5 +137,5 @@ export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
   if (vista.isConnected) revisar = vigilarPartidas(usuario, { alSalir, alLlegar: pintar });
 }
 
-export const vacio = (usuario, { error }, ir) => h('section', { class: 'final' }, entrenador(error ?? `I have not read any games by ${usuario} yet.`).nodo,
+export const vacio = (usuario, { error }, ir) => h('section', { class: 'final' }, entrenador(error ?? `I have not read any games by ${sitioDe(usuario).nombre} yet.`).nodo,
   h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'principal', onclick: () => ir('/') }, 'Choose a username')));

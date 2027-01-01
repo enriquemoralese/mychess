@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Acertijos, convertir } from '../lib/acertijos.js';
-import { ErrorChesscom } from '../lib/chesscom.js';
+import { ErrorSitio } from '../lib/descarga.js';
 
 const FEN = '1b1q1r2/pp3bp1/2p1p1p1/P1Nn2k1/1P6/3R4/2P1B1PP/5RK1 w - - 0 16';
 const OTRO_FEN = '2r3k1/p1r2pp1/1q2pn1p/4n3/1PBR3B/P7/2Q2PPP/2NR2K1 w - - 0 1';
@@ -75,7 +75,7 @@ test('si Chess.com aún da el diario de ayer, lo vuelve a pedir tras una hora', 
 
 test('un diario que no se puede jugar da un error claro', async () => {
   const acertijos = new Acertijos({ ...falso(crudo({ pgn: '' })), reloj: () => HOY });
-  await assert.rejects(acertijos.traer(false), ErrorChesscom);
+  await assert.rejects(acertijos.traer(false), ErrorSitio);
 });
 
 test('al azar salta los inválidos y no repite el anterior', async () => {
@@ -88,7 +88,7 @@ test('al azar salta los inválidos y no repite el anterior', async () => {
 
 test('al azar se rinde tras tres intentos', async () => {
   const { buscar, pedidas } = falso(crudo({ pgn: '' }));
-  await assert.rejects(new Acertijos({ buscar }).traer(true), /^ErrorChesscom|No new puzzle/);
+  await assert.rejects(new Acertijos({ buscar }).traer(true), /^ErrorSitio|No new puzzle/);
   assert.equal(pedidas.length, 3);
 });
 
@@ -101,13 +101,13 @@ test('si falla la nueva consulta, sigue el diario que ya tenía ese día', async
   ahora += 2 * 3_600_000;
   assert.equal(await acertijos.traer(false), primero);
   ahora += 24 * 3_600_000;
-  await assert.rejects(acertijos.traer(false), ErrorChesscom);
+  await assert.rejects(acertijos.traer(false), ErrorSitio);
 });
 
 test('una respuesta rara de Chess.com da un aviso que habla del acertijo', async () => {
   for (const respuesta of [() => new Response('<html>'), () => Response.json({}, { status: 500 }), () => Response.json({}, { status: 404 })]) {
     const acertijos = new Acertijos({ buscar: async () => respuesta(), reloj: () => HOY });
     await assert.rejects(acertijos.traer(false), { name: 'Error', message: 'Chess.com couldn\'t send a puzzle. Try again later.' });
-    await assert.rejects(acertijos.traer(true), ErrorChesscom);
+    await assert.rejects(acertijos.traer(true), ErrorSitio);
   }
 });

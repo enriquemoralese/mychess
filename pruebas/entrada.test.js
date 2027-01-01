@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { retadorDe } from '../lib/bots.js';
+import { CASTIGO, retadorDe } from '../lib/bots.js';
 import { encaminar } from '../lib/mision.js';
 import { TEMAS } from '../lib/temas.js';
-import { RETO, VEREDICTO, diagnostico, fraseReto } from '../publico/js/frases.js';
+import { RETO, VEREDICTO, diagnostico, fraseReto, presentar } from '../publico/js/frases.js';
 
 const leer = (archivo) => readFile(new URL(`../publico/js/${archivo}`, import.meta.url), 'utf8');
 
@@ -20,6 +20,12 @@ test('a quien ya corrigió su error no se le dice que es lo que más le cuesta',
   assert.match(superada.consejo, /^5 clean games in a row/);
   assert.equal(diagnostico({ ...base, etapa: 'practica', decisivas: 0 }).porque, 'It cost you the most in your last 30 games.');
   assert.equal(diagnostico({ ...base, etapa: 'juego', decisivas: 3 }).titulo, VEREDICTO.colgada);
+  assert.equal(diagnostico({ ...base, etapa: 'juego', decisivas: 3 }).consejo, 'Look twice.');
+});
+
+test('el peón presenta a cada némesis en 12 palabras o menos', () => {
+  assert.equal(presentar(CASTIGO.colgada), 'Meet The Thief. Takes every piece you leave loose.');
+  for (const bot of Object.values(CASTIGO)) assert.ok(presentar(bot).split(' ').length <= 12, bot.nombre);
 });
 
 test('el diagnóstico solo presenta al bot que castiga ese mismo error', () => {

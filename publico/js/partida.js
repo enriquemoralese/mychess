@@ -7,7 +7,7 @@ import { listaJugadas } from './jugadas.js';
 import { entrenador } from './peon.js';
 import { Tablero } from './tablero.js';
 
-const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', diaria: 'daily' };
+const RITMOS = { bala: 'bullet', blitz: 'blitz', 'rápida': 'rapid', 'clásica': 'classical', diaria: 'daily' };
 const RESULTADOS = { 1: 'You won', 0.5: 'You drew', 0: 'You lost' };
 
 const SONDEO_MS = 500;

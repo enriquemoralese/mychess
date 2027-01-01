@@ -1,11 +1,11 @@
 # MyChess
 
-Entrenador personal de ajedrez. Lee tus partidas públicas de Chess.com, las analiza con Stockfish en tu computadora, encuentra el error que más se repite y arma lecciones con tus propias posiciones.
+Entrenador personal de ajedrez. Lee tus partidas públicas de Chess.com o Lichess, las analiza con Stockfish en tu computadora, encuentra el error que más se repite y arma lecciones con tus propias posiciones.
 
     npm install
     npm start
 
-Abre http://localhost:4321 y escribe tu usuario. También acepta archivos PGN.
+Abre http://localhost:4321 y escribe tu usuario de Chess.com o Lichess. También acepta archivos PGN.
 
 - `npm test` corre las pruebas; `npm run lint`, el lint.
 - `npm run vista` levanta la app con datos ficticios en el puerto 4322 (usuario `demo`).

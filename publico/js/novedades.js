@@ -1,4 +1,5 @@
 import { api, avisar, h, pausa, plural } from './dom.js';
+import { sitioDe } from './sitio.js';
 
 const TRABAJANDO = new Set(['descargando', 'analizando']);
 const DESCANSO_MS = 120_000;
@@ -9,8 +10,8 @@ export const EN_CURSO = 'I am already checking your games.';
 export const trabajando = ({ etapa }) => TRABAJANDO.has(etapa);
 export const tocaRevisar = (estado, ahora = Date.now()) => !trabajando(estado) && ahora - (estado.terminado ?? 0) > DESCANSO_MS;
 
-export function progreso({ etapa, nuevas = 0, total = 0, hechas = 0 }) {
-  if (etapa !== 'analizando' || !nuevas) return 'Checking Chess.com';
+export function progreso({ etapa, nuevas = 0, total = 0, hechas = 0 }, sitio = 'Chess.com') {
+  if (etapa !== 'analizando' || !nuevas) return `Checking ${sitio}`;
   return `Reading new game ${Math.min(nuevas, hechas - (total - nuevas) + 1)} of ${nuevas}`;
 }
 
@@ -25,7 +26,7 @@ export function vigilarPartidas(usuario, { alSalir, alLlegar }) {
     for (;;) {
       const estado = await api(`estado/${usuario}`);
       if (!activo || !trabajando(estado)) return estado;
-      texto.textContent = progreso(estado);
+      texto.textContent = progreso(estado, sitioDe(usuario).sitio);
       await pausa(CONSULTA_MS);
     }
   }
