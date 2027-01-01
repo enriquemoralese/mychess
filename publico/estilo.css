@@ -124,17 +124,17 @@ button:disabled { opacity: .5; cursor: default; }
 .hoy-texto { display: grid; gap: 28px; }
 .meta-de-hoy { display: grid; gap: 12px; }
 .hoy h1 { font-size: clamp(40px, 5vw, 64px); }
-.camino { display: flex; align-items: flex-end; gap: 20px; max-width: 460px; }
-.camino span { display: block; color: var(--suave); font-size: 14px; } .camino strong { font: 500 30px/1.1 var(--titulo); }
-.via { flex: 1; height: 4px; margin-bottom: 13px; border-radius: 2px; background: var(--pista); }
+.camino { display: flex; align-items: center; gap: 16px; max-width: 420px; }
+.camino span { color: var(--suave); font-size: 16px; } .camino strong { font: 500 28px/1.1 var(--titulo); }
+.via { flex: 1; height: 4px; border-radius: 2px; background: var(--pista); }
 .via i { position: relative; display: block; height: 100%; border-radius: 2px; background: var(--acento); }
 .via i::after { content: ""; position: absolute; right: -7px; top: -5px; width: 14px; height: 14px; border-radius: 50%; background: var(--acento); }
-.tareas { list-style: none; padding: 0; counter-reset: tarea; display: grid; gap: 14px; }
-.tareas li { counter-increment: tarea; display: grid; grid-template-columns: 30px 1fr; gap: 8px 14px; align-items: center; color: var(--suave); font-size: 18px; }
+.tareas { list-style: none; padding: 0; counter-reset: tarea; display: grid; gap: 16px; }
+.tareas li { counter-increment: tarea; display: grid; grid-template-columns: 30px 1fr; gap: 14px; align-items: center; color: var(--suave); font-size: 18px; }
 .tareas li::before { content: counter(tarea); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #57504c; font-size: 15px; font-weight: 600; }
 .tareas .activa { color: var(--tinta); } .tareas .activa::before { border-color: var(--acento); }
 .tareas .hecha::before { content: "✓"; background: var(--acento); border-color: var(--acento); color: #000; }
-.racha { grid-column: 2; display: flex; gap: 10px; } .racha i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #57504c; } .racha .lleno { background: var(--acento); border-color: var(--acento); }
+.racha { display: flex; gap: 10px; } .racha i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #57504c; } .racha .lleno { background: var(--acento); border-color: var(--acento); }
 
 .entrenador { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 22px; align-items: end; }
 .peon { width: 92px; height: 106px; } .peon .dibujo { padding: 0; }

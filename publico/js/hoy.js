@@ -50,18 +50,17 @@ function camino(rating) {
   if (!rating) return null;
   const meta = destino(rating);
   return h('div', { class: 'camino', role: 'img', 'aria-label': `You are ${rating}. Next stop: ${meta}.` },
-    h('div', {}, h('span', {}, 'You'), h('strong', {}, String(rating))),
+    h('span', {}, 'You'), h('strong', {}, String(rating)),
     h('div', { class: 'via' }, h('i', { style: `width:${rating - meta + 100}%` })),
-    h('div', {}, h('span', {}, 'Next stop'), h('strong', {}, String(meta))));
+    h('strong', {}, String(meta)));
 }
 
-function tareas({ etapa, racha, total, meta, ensayo }) {
+function tareas({ etapa, total, meta, ensayo }) {
   const practicada = etapa !== 'practica';
-  const puntos = h('span', { class: 'racha', role: 'img', 'aria-label': `${racha} of ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < racha ? 'lleno' : '' })));
   return h('ol', { class: 'tareas' },
-    h('li', { class: practicada ? 'hecha' : 'activa' }, h('p', {}, 'Practice positions from your own games')),
-    ensayo && h('li', { class: ensayo.hecho ? 'hecha' : practicada ? 'activa' : '' }, h('p', {}, `Play ${ensayo.nombre}, the bot that punishes it`)),
-    h('li', { class: etapa === 'lograda' ? 'hecha' : practicada && (!ensayo || ensayo.hecho) ? 'activa' : '' }, h('p', {}, `Play ${total} games in a row ${meta}`), practicada && puntos));
+    h('li', { class: practicada ? 'hecha' : 'activa' }, 'Practice positions from your own games'),
+    ensayo && h('li', { class: ensayo.hecho ? 'hecha' : practicada ? 'activa' : '' }, `Play ${ensayo.nombre}, the bot that punishes it`),
+    h('li', { class: etapa === 'lograda' ? 'hecha' : practicada && (!ensayo || ensayo.hecho) ? 'activa' : '' }, `Play ${total} games in a row ${meta}`));
 }
 
 function acciones(usuario, mision, { repintar }) {

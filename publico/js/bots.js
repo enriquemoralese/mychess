@@ -55,8 +55,9 @@ export async function verPartidaBot(vista, { partes: [usuario, id], consulta, al
     const hueco = h('div', { class: 'hueco' });
     const marcador = h('div', { class: 'reto hueco' });
     const lista = h('p', { class: 'apertura-jugadas bot-jugadas' });
-    const fenEn = (n) => (n ? jugadas[n - 1].fen : actual.inicio);
-    const uciEn = (n) => (n ? jugadas[n - 1].uci : (actual.previas.at(-1) ?? null));
+    const { antes, origen } = actual;
+    const fenEn = (n) => (n > 0 ? jugadas[n - 1].fen : n === 0 ? actual.inicio : (antes[antes.length + n - 1]?.fen ?? origen));
+    const uciEn = (n) => (n > 0 ? jugadas[n - 1].uci : n === 0 ? (actual.previas.at(-1) ?? null) : (antes[antes.length + n - 1]?.uci ?? null));
     const turno = (fen) => fen.split(' ')[1];
     const veces = (fen) => [actual.inicio, ...jugadas.map((jugada) => jugada.fen)].filter((otro) => posicionDe(otro) === posicionDe(fen)).length;
 
@@ -168,7 +169,7 @@ export async function verPartidaBot(vista, { partes: [usuario, id], consulta, al
     }
 
     async function responder({ uci, san, fen }) {
-      const antes = fenEn(jugadas.length);
+      const posicion = fenEn(jugadas.length);
       const esperada = plan;
       tablero.detenerFantasma();
       const previas = jugadas.map((jugada) => jugada.uci);
@@ -180,7 +181,7 @@ export async function verPartidaBot(vista, { partes: [usuario, id], consulta, al
       const turnoVisto = tablero.interrumpir();
       let resultado;
       try {
-        [resultado] = await Promise.all([consultar({ fen: antes, uci, jugadas: previas, repetida: veces(fen) >= 3 }), pausa(PENSAR_MS)]);
+        [resultado] = await Promise.all([consultar({ fen: posicion, uci, jugadas: previas, repetida: veces(fen) >= 3 }), pausa(PENSAR_MS)]);
       } catch (fallo) {
         if (!tablero.nodo.isConnected) return;
         jugadas.pop();
@@ -295,7 +296,7 @@ export async function verPartidaBot(vista, { partes: [usuario, id], consulta, al
     }
 
     mover = (sentido) => {
-      const nueva = Math.max(0, Math.min(jugadas.length, vistaEn + sentido));
+      const nueva = Math.max(-antes.length, Math.min(jugadas.length, vistaEn + sentido));
       if (nueva === vistaEn) return;
       if (ocupado) return void verEn(nueva);
       if (nueva === jugadas.length) return void situar();

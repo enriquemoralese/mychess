@@ -1,9 +1,10 @@
 .marco:has(> .con-dia) { padding-bottom: 0; }
 .con-dia { display: flex; flex-direction: column; min-height: calc(100vh - 125px); }
 .con-dia .hoy, .con-dia .final { flex: 1; align-content: center; min-height: 0; padding: 24px 0; }
-.con-dia .hoy { grid-template-columns: minmax(0, 1fr) minmax(0, max(440px, min(36vw, 100vh - 340px))); }
+.con-dia .hoy { grid-template-columns: minmax(0, 1fr) minmax(0, max(440px, min(44vw, 100vh - 340px, 58%))); }
+.con-dia .hoy-texto { gap: clamp(28px, 5vh, 64px); }
 .con-dia .dia { padding: 20px 0; }
-@media (min-width: 1001px) and (max-height: 850px) { .con-dia .hoy { padding: 12px 0; } .con-dia .hoy-texto { gap: 20px; } .con-dia .dia { padding: 14px 0; } .con-dia .tareas { gap: 10px; } }
+@media (min-width: 1001px) and (max-height: 850px) { .con-dia .hoy { padding: 12px 0; } .con-dia .dia { padding: 14px 0; } }
 .dia { display: flex; gap: 14px 40px; justify-content: space-between; align-items: center; width: 100%; padding-top: 28px; border-top: 1px solid var(--linea); }
 .dia-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
 .dia .texto { font-size: 15px; }

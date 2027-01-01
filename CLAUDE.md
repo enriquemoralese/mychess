@@ -38,6 +38,8 @@ Servidor local en Node sin framework (`servidor.js`), lógica en `lib/`, interfa
 | La apertura recomendada compara dos jugadas en la misma posición, con partidas de gente cercana al nivel, y solo si la nueva rinde más. Los niveles de Chess.com y Lichess se emparejan de forma aproximada, y la pantalla lo dice | `pruebas/aperturas.test.js` |
 | Los bots salen de las partidas del alumno y fallan como gente de su nivel. `FILO` separa los niveles: sin él, el de 1500 solo le ganaba al de 900 dos de cada tres | `pruebas/bots.test.js` |
 | Permitir mate en 1 o 2 siempre es grave, aunque la partida ya estuviera perdida. Cada comentario dice de quién es el error y si el otro lo aprovechó | `pruebas/revision.test.js` |
+| Las flechas del teclado recorren las jugadas en todos los tableros; en un bot que empieza a media partida llegan hasta la primera jugada de la partida original | `pruebas/bots.test.js` |
+| La columna junto al tablero respira: título, peón y botones; lo demás sale al terminar o no va. Cinco bloques como máximo; `bots.js`, `partida.js`, `ejercicio.js` y `aperturas.js` ya tenían más y no pueden crecer | `pruebas/columna.test.js` y aprobación visual |
 | Lint en cero | `pruebas/calidad.test.js` y el candado |
 | Las insignias de calificación salen en análisis y revisiones; en una partida contra bots el entrenador avisa con texto y flecha | `pruebas/partida-bot.test.js` |
 | Sonidos propios de madera: tono fijo que se apaga pronto. Mover, comer y dar jaque suenan distinto; el zumbido solo avisa que el rey sigue en jaque | `pruebas/sonido.test.js` |

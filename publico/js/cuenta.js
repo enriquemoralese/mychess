@@ -15,10 +15,7 @@ export function lineaCuenta({ titulo, liga, desde }, sitio = 'Chess.com') {
 }
 
 export function fraseMejor(mejor, ritmo, rating) {
-  if (!mejor || !rating) return null;
-  if (rating >= mejor.tope) return { logro: true, texto: `${rating} is your best ${RITMOS[ritmo]} rating yet. Great work.` };
-  if (rating >= mejor.rating) return null;
-  return { logro: false, texto: `Your best ${RITMOS[ritmo]} rating is ${mejor.rating}. You can get back there.` };
+  return mejor && rating >= mejor.tope ? `${rating} is your best ${RITMOS[ritmo]} rating yet. Great work.` : null;
 }
 
 function conCuenta(usuario, pintar) {
@@ -78,6 +75,6 @@ export function cabecera(usuario, panel) {
 export function montarMejorRating(nodo, usuario, ritmo, rating) {
   seguirHistoria(`mejores/${usuario}`, nodo, ({ avance, mejores }) => {
     const frase = avance.completo && fraseMejor(mejores[ritmo], ritmo, rating);
-    nodo.replaceChildren(...(frase ? [h('p', { class: `mejor-rating${frase.logro ? ' logro' : ''}` }, frase.texto)] : []));
+    nodo.replaceChildren(...(frase ? [h('p', { class: 'mejor-rating' }, frase)] : []));
   });
 }

@@ -1,7 +1,5 @@
-.acertijo-titulo { display: grid; gap: 10px; min-width: 0; }
-.acertijo-titulo h1 { overflow-wrap: anywhere; }
-.acertijo-turno { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; }
-.acertijo-turno::before { content: ""; flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--clara); }
-.acertijo-turno.lado-w::before { background: var(--clara); }
-.acertijo-solucion { color: var(--suave); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.acertijo-pie { display: grid; gap: 4px; justify-items: start; width: 100%; padding-top: 18px; border-top: 1px solid var(--linea); }
+.acertijo .maestro { gap: clamp(32px, 5vh, 56px); }
+.acertijo .maestro h1 { overflow-wrap: anywhere; }
+.acertijo-solucion { display: grid; gap: 8px; justify-items: start; color: var(--suave); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.acertijo-solucion[hidden] { display: none; }
+@media (min-width: 1001px) { .acertijo { align-items: center; } }

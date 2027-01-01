@@ -1,7 +1,7 @@
 .ramas { max-width: clamp(1240px, 78vw, 1560px); margin: 0 auto; padding: 0 40px; }
-.ramas div { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--linea); border-radius: 8px; }
-.ramas a { padding: 6px 16px; border-radius: 5px; color: var(--suave); font-size: 15px; font-weight: 600; line-height: 1.4; text-decoration: none; }
-.ramas a:hover { color: var(--tinta); } .ramas a[aria-current] { background: var(--pista); color: var(--tinta); }
+.ramas div { display: flex; gap: 28px; }
+.ramas a { display: grid; align-items: center; height: 41px; color: var(--suave); font-weight: 600; text-decoration: none; }
+.ramas a:hover, .ramas a[aria-current] { color: var(--tinta); } .ramas a[aria-current] { box-shadow: inset 0 -2px var(--acento); }
 .ramas + .marco > .leccion { padding-top: 24px; }
 @media (min-width: 1001px) {
   .marco { --cima: 84px; } .ramas + .marco { --cima: 125px; }
@@ -24,12 +24,11 @@
 .reciente, .de-rival a { text-decoration: none; }
 .reciente:hover > span:last-child, .de-rival a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .reciente { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; overflow-wrap: anywhere; }
-.mejor-rating { min-height: 1.5em; margin-top: 12px; color: var(--suave); font-size: 15px; }
-.mejor-rating.logro { color: var(--acento-claro); font-weight: 600; }
+.mejor-rating { margin-top: 12px; color: var(--acento-claro); font-size: 15px; font-weight: 600; }
 @media (max-width: 600px) {
   .identidad { gap: 16px; }
   .retrato.grande { width: 64px; height: 64px; font-size: 30px; }
-  .de-cuenta, .mejor-rating { min-height: 3em; }
+  .de-cuenta { min-height: 3em; }
 }
 .entrada-titulo { display: flex; justify-content: space-between; align-items: center; } .entrada-titulo > label { font-weight: 600; }
 .sitios { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--linea); border-radius: 8px; }

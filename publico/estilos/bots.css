@@ -13,4 +13,4 @@
   .bot-nivel { grid-column: 2; display: flex; align-items: baseline; gap: 12px; } .bot > a { grid-column: 3; grid-row: 1; }
 }
 .diagnostico .hoy-texto { gap: 48px; } .diagnostico .acciones { gap: 24px; } .primera-vista { min-height: 1.5em; }
-.reto { display: grid; gap: 10px; } .reto .racha { grid-column: auto; gap: 7px; } .reto .racha i { width: 14px; height: 14px; } .reto .racha .caida { background: #d6543a; border-color: #d6543a; }
+.reto { display: grid; gap: 10px; } .reto .racha { gap: 7px; } .reto .racha i { width: 14px; height: 14px; } .reto .racha .caida { background: #d6543a; border-color: #d6543a; }

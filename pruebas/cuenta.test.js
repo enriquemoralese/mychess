@@ -21,10 +21,10 @@ test('el rating de acertijos fechado el día del alta es de relleno y no se pres
 
 test('la frase del mejor rating nunca promete ni presume algo falso', () => {
   const mejor = (rating, tope = rating) => ({ rating, tope });
-  assert.deepEqual(fraseMejor(mejor(625, 703), 'rápida', 416), { logro: false, texto: 'Your best rapid rating is 625. You can get back there.' });
-  assert.deepEqual(fraseMejor(mejor(598), 'bala', 598), { logro: true, texto: '598 is your best bullet rating yet. Great work.' });
+  assert.equal(fraseMejor(mejor(625, 703), 'rápida', 416), null);
+  assert.equal(fraseMejor(mejor(598), 'bala', 598), '598 is your best bullet rating yet. Great work.');
   assert.equal(fraseMejor(mejor(625, 703), 'rápida', 650), null);
-  assert.equal(fraseMejor(mejor(703), 'rápida', 710).texto, '710 is your best rapid rating yet. Great work.');
+  assert.equal(fraseMejor(mejor(703), 'rápida', 710), '710 is your best rapid rating yet. Great work.');
   assert.equal(fraseMejor(undefined, 'diaria', 400), null);
   assert.equal(fraseMejor(mejor(703), 'rápida', null), null);
 });

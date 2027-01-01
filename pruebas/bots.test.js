@@ -54,6 +54,16 @@ test('cada bot sale de las partidas del alumno', () => {
   assert.equal(bots.find(({ id }) => id === 'gatekeeper').rating, 925);
 });
 
+test('los bots que arrancan a media partida traen las jugadas que llevaron ahí', () => {
+  const perdida = { ...analisis.find(({ errores }) => errores.some(({ n, probAntes }) => n > 2 && probAntes >= 50)), resultado: 0 };
+  const revancha = armarBots({ rating: 800, analisis: [perdida], lados: [] }).find(({ id }) => id === 'rematch');
+  const tablero = new Chess(revancha.origen);
+  for (const { uci, fen } of revancha.antes) assert.equal(tablero.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).after, fen);
+  assert.ok(revancha.antes.length > 0);
+  assert.equal(tablero.fen(), revancha.inicio);
+  assert.equal(revancha.antes.at(-1).uci, revancha.previas.at(-1));
+});
+
 test('el bot de la debilidad ataca lo mismo que la misión', () => {
   const temas = new Set(analisis.flatMap(({ errores }) => errores.map(({ tema }) => tema)));
   for (const [tema, nombre] of [['colgada', 'The Thief'], ['tactica_perdida', 'The Generous One']]) {

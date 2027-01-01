@@ -1,5 +1,5 @@
 import { Chess } from '/chess.js';
-import { alFlechear, api, avisar, enlace, fecha, h, pausa, presentes } from './dom.js';
+import { alFlechear, api, avisar, enlace, h, pausa, presentes } from './dom.js';
 import { bandaDia } from './dias.js';
 import { FRASES } from './frases.js';
 import { entrenador } from './peon.js';
@@ -41,13 +41,12 @@ export async function verAcertijos(vista, contexto) {
   const [usuario] = contexto.partes;
   let mover = () => {};
   contexto.alSalir(alFlechear((sentido) => mover(sentido)));
-  const marca = api(`cuenta/${usuario}`).then((cuenta) => cuenta?.mejorAcertijos ?? null, () => null);
 
   async function cargar(azar) {
     vista.replaceChildren(h('section', { class: 'espera' }, h('p', { class: 'lema', role: 'status' }, azar ? 'Finding a new puzzle…' : 'Getting today\'s puzzle…')));
     try {
       const acertijo = azar ? await pedirOtro(vista) : await api('acertijo');
-      if (acertijo && vista.isConnected) presentar(acertijo, azar);
+      if (acertijo && vista.isConnected) presentar(acertijo);
     } catch (fallo) {
       if (vista.isConnected) fallar(fallo.message, azar);
     }
@@ -61,9 +60,8 @@ export async function verAcertijos(vista, contexto) {
     otra.focus();
   }
 
-  function presentar(acertijo, azar) {
+  function presentar(acertijo) {
     const { fen, pasos, color } = acertijo;
-    const total = Math.ceil(pasos.length / 2);
     let indice = 0;
     let terminado = false;
     let jugadas = pasos;
@@ -74,12 +72,11 @@ export async function verAcertijos(vista, contexto) {
     let revelado = false;
 
     const tablero = new Tablero({ orientacion: color, alJugar: (jugada) => responder(jugada), etiqueta: 'Puzzle board' });
-    const maestro = entrenador(total > 1 ? 'Find the best moves. I will answer each one.' : 'One move solves it. Can you find it?');
+    const maestro = entrenador(`${LADOS[color]} to move. ${pasos.length > 1 ? 'Find the best move.' : 'One move solves it.'}`);
     const controles = h('div', { class: 'acciones' });
-    const solucion = h('p', { class: 'acertijo-solucion', hidden: true }, `Answer: ${linea(fen, pasos)}`);
-    const avance = total > 1 && h('div', { class: 'pasos', role: 'img' }, Array.from({ length: total }, () => h('span')));
+    const solucion = h('div', { class: 'acertijo-solucion', hidden: true }, h('p', {}, `Answer: ${linea(fen, pasos)}`),
+      acertijo.url && h('a', { class: 'texto', href: acertijo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See it on Chess.com'));
     const dia = h('div', { class: 'hueco' });
-    const record = h('p', { hidden: true });
 
     const pista = boton('Hint', () => {
       situar();
@@ -92,13 +89,6 @@ export async function verAcertijos(vista, contexto) {
       controles.replaceChildren(...presentes(botones));
       controles.querySelector('.principal')?.focus({ preventScroll: true });
     };
-
-    function pintarAvance() {
-      if (!avance) return;
-      const hechas = terminado ? total : indice / 2;
-      for (const [i, punto] of [...avance.children].entries()) punto.className = i < hechas ? 'hecho' : i === hechas ? 'actual' : '';
-      avance.setAttribute('aria-label', terminado ? 'Puzzle finished' : `Your move ${hechas + 1} of ${total}`);
-    }
 
     function colocar(cual) {
       posicion = cual;
@@ -137,7 +127,6 @@ export async function verAcertijos(vista, contexto) {
       terminado = true;
       tablero.permitir(false);
       solucion.hidden = false;
-      pintarAvance();
     }
 
     const otro = () => {
@@ -149,7 +138,7 @@ export async function verAcertijos(vista, contexto) {
         maestro.decir('Finding a new puzzle…', 'pensando');
         try {
           const nuevo = await pedirOtro(vista);
-          if (nuevo && vista.isConnected) presentar(nuevo, true);
+          if (nuevo && vista.isConnected) presentar(nuevo);
         } catch (fallo) {
           if (!vista.isConnected) return;
           if (!fallo.message.startsWith(SIN_NUEVO)) avisar(fallo.message);
@@ -166,7 +155,6 @@ export async function verAcertijos(vista, contexto) {
       terminado = false;
       jugadas = pasos;
       solucion.hidden = true;
-      pintarAvance();
       situar();
       maestro.decir('Your turn. Play it from the start.');
     });
@@ -236,7 +224,6 @@ export async function verAcertijos(vista, contexto) {
       if (turno !== tablero.turno || !tablero.nodo.isConnected) return;
       indice += 2;
       posicion = indice;
-      pintarAvance();
       tablero.despacio(true);
       tablero.quitarCalificacion();
       tablero.poner(respuesta.fen, respuesta.uci);
@@ -245,26 +232,9 @@ export async function verAcertijos(vista, contexto) {
       maestro.decir(`They played ${respuesta.san}. Your move.`);
     }
 
-    vista.replaceChildren(h('section', { class: 'leccion' },
+    vista.replaceChildren(h('section', { class: 'leccion acertijo' },
       h('div', { class: 'leccion-tablero' }, tablero.nodo),
-      h('div', { class: 'maestro' },
-        avance,
-        h('header', { class: 'acertijo-titulo' },
-          h('p', { class: 'tenue' }, azar ? 'Extra puzzle' : presentes(['Daily puzzle', acertijo.fecha && fecha(acertijo.fecha)]).join(', ')),
-          h('h1', {}, acertijo.titulo),
-          h('p', { class: `acertijo-turno lado-${color}` }, `${LADOS[color]} to move`)),
-        maestro.nodo, controles, solucion, dia,
-        h('footer', { class: 'tenue acertijo-pie' },
-          h('p', {}, 'Solving it counts for today. Your mission stays the same.'),
-          record,
-          acertijo.url && h('p', {}, h('a', { class: 'texto', href: acertijo.url, target: '_blank', rel: 'noopener noreferrer' }, 'See this puzzle on Chess.com'))))));
-
-    marca.then((mejor) => {
-      if (mejor === null) return;
-      record.textContent = `Your record in Chess.com puzzles: ${mejor}.`;
-      record.hidden = false;
-    });
-    pintarAvance();
+      h('div', { class: 'maestro' }, h('h1', {}, acertijo.titulo), maestro.nodo, controles, solucion, dia)));
     situar();
     mover = recorrer;
   }
