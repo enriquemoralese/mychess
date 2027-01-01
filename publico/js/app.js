@@ -11,8 +11,9 @@ import { verPartida } from './partida.js';
 import { pieza } from './piezas.js';
 import { botonSonido, escucharPrimerGesto } from './sonido.js';
 
-const PANTALLAS = { '': verInicio, panel: verHoy, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, openings: verAperturas, learn: verAprender, bots: verBots, play: verPartidaBot, history: verHistorial };
-const MADRES = { learn: 'openings', play: 'bots', game: 'history' };
+const PANTALLAS = { '': verInicio, panel: verHoy, profile: verPanel, chess: verPanel, mission: verMision, lesson: verLeccion, review: verRepaso, game: verPartida, puzzles: verAcertijos, openings: verAperturas, learn: verAprender, bots: verBots, play: verPartidaBot, history: verHistorial };
+const MADRES = { learn: 'openings', game: 'history', chess: 'profile', bots: 'panel', puzzles: 'panel', play: 'panel', mission: 'panel', lesson: 'panel', review: 'panel' };
+const RAMAS = [['panel', 'Today'], ['bots', 'Bots'], ['puzzles', 'Puzzles']];
 const vista = document.getElementById('vista');
 const barra = document.getElementById('barra');
 let limpiezas = [];
@@ -27,8 +28,13 @@ function ir(ruta) {
 function pintarBarra(pantalla, usuario) {
   const liga = (nombre, texto) => enlace(`/${nombre}/${usuario}`, { 'aria-current': (pantalla === nombre || MADRES[pantalla] === nombre) && 'page' }, texto);
   barra.replaceChildren(...(usuario
-    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('history', 'History'), liga('openings', 'Openings'), liga('bots', 'Bots'), liga('puzzles', 'Puzzles'), liga('chess', 'My stats')), botonSonido()]
+    ? [enlace('/', { class: 'marca', 'aria-label': 'MyChess, home' }, pieza('w', 'r'), 'MyChess'), h('nav', {}, liga('panel', 'Training'), liga('openings', 'Openings'), liga('history', 'History'), liga('profile', 'Profile')), botonSonido()]
     : []));
+}
+
+function ramasDe(pantalla, usuario) {
+  if (!usuario || !RAMAS.some(([nombre]) => nombre === pantalla)) return [];
+  return [h('nav', { class: 'ramas', 'aria-label': 'Ways to train' }, h('div', {}, RAMAS.map(([nombre, texto]) => enlace(`/${nombre}/${usuario}`, { 'aria-current': pantalla === nombre && 'page' }, texto))))];
 }
 
 async function mostrar() {
@@ -39,7 +45,7 @@ async function mostrar() {
   const ver = PANTALLAS[pantalla] ?? verInicio;
   pintarBarra(pantalla, partes[0]);
   const marco = h('div', { class: 'marco' });
-  vista.replaceChildren(marco);
+  vista.replaceChildren(...ramasDe(pantalla, partes[0]), marco);
   try {
     await ver(marco, { partes, consulta: new URLSearchParams(location.search), ir, alSalir: (limpiar) => (esta === visita ? limpiezas.push(limpiar) : limpiar()) });
   } catch (error) {

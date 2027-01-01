@@ -65,7 +65,7 @@ export function cabecera(usuario, panel) {
     if (cuenta.foto && !foto.classList.contains('con-foto')) ponerFoto(foto, usuario);
   });
   return h('section', { class: 'cabecera' },
-    h('div', { class: 'identidad' }, foto, h('div', {}, h('div', { class: 'titular' }, h('h1', {}, 'My stats'), h('p', { class: 'de-quien' }, panel.usuario)), linea)),
+    h('div', { class: 'identidad' }, foto, h('div', {}, h('h1', {}, panel.usuario), linea)),
     h('dl', { class: 'cifras' },
       cifra(panel.rating ?? 'No data', `${RITMOS[panel.ritmo]} rating`),
       cifra(`${panel.marca.ganadas}–${panel.marca.tablas}–${panel.marca.perdidas}`, `won, drawn, lost in ${plural(panel.partidas.length, 'game', 'games')}`),

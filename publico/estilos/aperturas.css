@@ -15,13 +15,11 @@
 .razones:empty { display: none; }
 .razones li { padding-left: 22px; position: relative; } .razones li::before { content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 50%; background: var(--acento); }
 .otras-aperturas td { white-space: normal; vertical-align: top; color: var(--tinta); } .otras-aperturas .tenue { color: var(--suave); } .otras-aperturas button { padding: 0; white-space: nowrap; }
-.consejo-apertura { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 40px; align-items: center; padding: 28px 0; margin-top: 8px; border-top: 1px solid var(--linea); }
-.consejo-apertura > div:first-child { display: grid; gap: 6px; }
 @media (max-width: 1000px) {
   .apertura, .apertura:first-child { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 40px 0; }
   .apertura-tablero { max-width: 480px; width: 100%; }
 }
 @media (max-width: 600px) {
-  .duelo-fila { grid-template-columns: minmax(0, 1fr); } .consejo-apertura { grid-template-columns: minmax(0, 1fr); justify-items: start; }
+  .duelo-fila { grid-template-columns: minmax(0, 1fr); }
   .otras-aperturas th:nth-child(2), .otras-aperturas td:nth-child(2), .otras-aperturas th:nth-child(4), .otras-aperturas td:nth-child(4) { display: none; }
 }

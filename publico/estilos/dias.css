@@ -1,7 +1,6 @@
-.con-dia .hoy { min-height: calc(100vh - 330px); padding: 24px 0 40px; }
+.con-dia .hoy { min-height: calc(100vh - 380px); padding: 24px 0 40px; }
 .dia { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 80px; align-items: start; width: 100%; padding-top: 28px; border-top: 1px solid var(--linea); }
 .dia-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
-.dia-meta .ritmo { flex-basis: 100%; font-size: 15px; }
 .dia .texto { font-size: 15px; }
 .dia-racha { display: grid; gap: 12px; justify-items: end; }
 .dia-racha p { font-weight: 600; }

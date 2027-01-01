@@ -7,9 +7,11 @@ export const motivo = ({ decisivas, derrotas, revisadas }) => (decisivas
   : `It cost you the most in your last ${veces(revisadas, 'game', 'games')}.`);
 
 export function saludo(mision) {
-  const { etapa, dato, regla, racha, total, jugadas, desliz, fallo } = mision;
+  const { etapa, paso, derrota, ensayo, dato, regla, racha, total, jugadas, desliz, fallo } = mision;
   if (etapa === 'lograda') return `${total} clean games in a row. Ready for the next one?`;
   if (etapa === 'corregir') return `${desliz} against ${fallo.rival}. Let's fix it.`;
+  if (paso === 'derrota') return `${derrota.rival} beat you. Let's see why first.`;
+  if (paso === 'ensayo') return `Now try it against ${ensayo.nombre}.`;
   if (etapa === 'juego') {
     if (racha) return `${racha} in a row. ${total - racha} to go.`;
     return jugadas ? 'Fixed. Your streak starts again with the next game.' : regla;
@@ -30,7 +32,7 @@ export const FRASES = {
 };
 
 export function fraseDia({ meta, hechas, listo, enRiesgo }) {
-  if (listo) return 'Done for today. See you tomorrow.';
+  if (listo) return 'Done for today. Anything else is extra.';
   const faltan = veces(meta - hechas, 'position', 'positions');
   if (enRiesgo) return `${faltan} left to keep your streak.`;
   return hechas ? `${faltan} to go.` : `Solve ${faltan} today.`;

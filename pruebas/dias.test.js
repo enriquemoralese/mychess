@@ -59,7 +59,7 @@ test('las frases del día son cortas y las metas quedan cerca', () => {
   assert.equal(fraseDia(base), 'Solve 3 positions today.');
   assert.equal(fraseDia({ ...base, hechas: 2 }), '1 position to go.');
   assert.equal(fraseDia({ ...base, hechas: 2, enRiesgo: true }), '1 position left to keep your streak.');
-  assert.equal(fraseDia({ ...base, hechas: 3, listo: true }), 'Done for today. See you tomorrow.');
+  assert.equal(fraseDia({ ...base, hechas: 3, listo: true }), 'Done for today. Anything else is extra.');
   assert.deepEqual([fraseRacha({ racha: 0 }), fraseRacha({ racha: 1 })], ['Your streak starts today', '1 day in a row']);
   assert.deepEqual([hito(2, 127), hito(5, 127), hito(110, 127), hito(0, 3)], [5, 10, 127, 3]);
 });

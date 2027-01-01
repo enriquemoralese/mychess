@@ -115,3 +115,27 @@ test('una repetición solo avanza cuando el alumno lo pide', async () => {
   const codigo = await readFile(new URL('../publico/js/ejercicio.js', import.meta.url), 'utf8');
   assert.doesNotMatch(codigo, /reproducir\(|setInterval/);
 });
+
+test('el camino es uno solo: entender la derrota, probarlo contra el bot y volver a jugar', async () => {
+  const { encaminar } = await import('../lib/mision.js');
+  const { saludo: saludar } = await import('../publico/js/frases.js');
+  const mision = { etapa: 'juego', racha: 0, total: 5, jugadas: 0, regla: 'Look twice.' };
+  const ultima = { id: 'a', rival: 'un_rival', resultado: 0 };
+  const base = { ultima, revisadas: new Set(), contraBots: [], retador: 'The Thief', desde: 100 };
+  const perdida = encaminar(mision, base);
+  assert.equal(perdida.paso, 'derrota');
+  assert.match(saludar(perdida), /^un_rival beat you/);
+  const revisada = encaminar(mision, { ...base, revisadas: new Set(['a']) });
+  assert.equal(revisada.paso, 'ensayo');
+  assert.equal(saludar(revisada), 'Now try it against The Thief.');
+  const con = (...contraBots) => encaminar(mision, { ...base, ultima: { ...ultima, resultado: 1 }, contraBots }).paso;
+  assert.equal(con({ bot: 'weakness', fecha: 50 }), 'ensayo');
+  assert.equal(con({ bot: 'twin', fecha: 150 }), 'ensayo');
+  assert.equal(con({ bot: 'weakness', fecha: 150 }), 'jugar');
+  assert.equal(encaminar(mision, { ...base, revisadas: new Set(['a']), retador: null }).paso, 'jugar');
+  for (const etapa of ['practica', 'corregir', 'lograda']) assert.equal(encaminar({ ...mision, etapa }, base).paso, etapa);
+  assert.equal(encaminar({ ...mision, etapa: 'lograda' }, base).ensayo, null);
+  assert.equal(encaminar({ ...mision, etapa: 'lograda' }, { ...base, contraBots: [{ bot: 'weakness', fecha: 150 }] }).ensayo.hecho, true);
+  assert.equal(encaminar(null, base), null);
+  for (const paso of [perdida, revisada]) assert.ok(saludar(paso).split(/\s+/).length <= 12);
+});

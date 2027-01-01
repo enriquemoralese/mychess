@@ -1,24 +1,27 @@
 import { api, enlace, fecha, h, plural } from './dom.js';
 import { cabecera } from './cuenta.js';
+import { elegirMeta } from './dias.js';
 import { montarFinales } from './finales.js';
-import { barra, enlacePartida, signo } from './graficas.js';
+import { barra, enlacePartida } from './graficas.js';
 import { montarMomentos } from './momentos.js';
 import { vigilarPartidas } from './novedades.js';
-import { seccion, tabla } from './secciones.js';
+import { seccion } from './secciones.js';
 import { Tablero } from './tablero.js';
 import { montarTrayectoria } from './trayectoria.js';
 
 const FASES = { apertura: 'Opening', medio: 'Middlegame', final: 'Endgame' };
-const RESULTADOS = { 1: 'Won', 0.5: 'Draw', 0: 'Lost' };
+
+const PRINCIPALES = 3;
 
 function fugas(usuario, panel) {
   const mayor = panel.fugas[0]?.costo || 1;
-  return seccion('Your leaks', 'Points lost per game, where a win is worth 1.',
-    h('ul', { class: 'fugas' }, panel.fugas.map((fuga) => h('li', {},
+  const lista = (cuales) => h('ul', { class: 'fugas' }, cuales.map((fuga) => h('li', {},
       h('div', { class: 'fuga-nombre' }, h('h3', {}, fuga.nombre), h('p', { class: 'tenue' }, fuga.resumen)),
       h('div', { class: 'fuga-dato' }, barra(fuga.costo / mayor), h('strong', {}, fuga.costo.toFixed(2))),
       h('p', { class: 'tenue fuga-veces' }, plural(fuga.veces, 'time', 'times')),
-      enlace(`/lesson/${usuario}/${fuga.tema}`, { class: 'secundario', 'aria-label': `Train ${fuga.nombre}` }, 'Train')))));
+      enlace(`/lesson/${usuario}/${fuga.tema}`, { class: 'secundario', 'aria-label': `Train ${fuga.nombre}` }, 'Train'))));
+  return seccion('Your leaks', 'Points lost per game, where a win is worth 1.', lista(panel.fugas.slice(0, PRINCIPALES)),
+    panel.fugas.length > PRINCIPALES && h('details', { class: 'mas' }, h('summary', {}, 'See the smaller ones'), lista(panel.fugas.slice(PRINCIPALES))));
 }
 
 function momento(usuario, datos, bueno) {
@@ -65,15 +68,6 @@ function cuando({ contexto }) {
     prisa.rapidas > 0 && h('p', { class: 'hallazgo' }, `You played ${prisa.rapidas} of your ${prisa.total} mistakes in under ${prisa.segundos} seconds with time still on the clock. You could have stopped to think.`));
 }
 
-const partidas = (usuario, { partidas: lista }) => seccion('Your games', null, tabla(['Opponent', 'Result', 'Opening', 'Accuracy', 'Mistakes', 'Date'],
-  lista.map((partida) => h('tr', {},
-    h('td', { class: 'de-rival' }, enlace(`/game/${usuario}/${partida.id}`, {}, partida.rival), h('span', { class: 'tenue' }, ` ${partida.ratingRival ?? ''}`)),
-    h('td', { class: 'de-resultado' }, signo(partida.resultado), RESULTADOS[partida.resultado]),
-    h('td', { class: 'de-apertura' }, partida.apertura),
-    h('td', { class: 'de-precision' }, partida.precision.toFixed(1), h('span', { class: 'en-celular' }, ' accuracy')),
-    h('td', { class: 'de-errores' }, String(partida.errores), h('span', { class: 'en-celular' }, partida.errores === 1 ? ' mistake' : ' mistakes')),
-    h('td', { class: 'de-fecha' }, fecha(partida.fecha)))), 'partidas'));
-
 export async function verPanel(vista, { partes: [usuario], ir, alSalir }) {
   const pintar = async () => {
     const panel = await api(`panel/${usuario}`);
@@ -87,9 +81,11 @@ export async function verPanel(vista, { partes: [usuario], ir, alSalir }) {
 function pintarPanel(vista, usuario, panel) {
   const hueco = () => h('div', { class: 'hueco' });
   const [progreso, finales, aperturas, momentos] = [hueco(), hueco(), hueco(), hueco()];
-  vista.replaceChildren(...[cabecera(usuario, panel), habilidades(panel),
-    h('div', { class: 'dos' }, progreso, cuando(panel)),
-    panel.fugas.length > 0 && fugas(usuario, panel), finales, ...extremos(usuario, panel), aperturas, momentos, partidas(usuario, panel)].filter(Boolean));
+  vista.replaceChildren(...[cabecera(usuario, panel),
+    h('div', { class: 'dos' }, progreso, cuando(panel)), habilidades(panel),
+    panel.fugas.length > 0 && fugas(usuario, panel), finales,
+    seccion('Your daily goal', 'Positions a day. One missed day a week keeps your streak.', elegirMeta(usuario, panel.dia)),
+    h('details', { class: 'mas perfil-mas' }, h('summary', {}, 'More about how you play'), h('div', {}, extremos(usuario, panel).filter(Boolean), aperturas, momentos))].filter(Boolean));
   montarTrayectoria(progreso, aperturas, usuario, panel);
   montarFinales(finales, usuario);
   montarMomentos(momentos, usuario);

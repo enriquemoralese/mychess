@@ -40,21 +40,23 @@ function camino(rating) {
     h('div', {}, h('span', {}, 'Next stop'), h('strong', {}, String(meta))));
 }
 
-function tareas({ etapa, racha, total, meta }) {
+function tareas({ etapa, racha, total, meta, ensayo }) {
   const practicada = etapa !== 'practica';
   const puntos = h('span', { class: 'racha', role: 'img', 'aria-label': `${racha} of ${total}` }, Array.from({ length: total }, (_, i) => h('i', { class: i < racha ? 'lleno' : '' })));
   return h('ol', { class: 'tareas' },
     h('li', { class: practicada ? 'hecha' : 'activa' }, h('p', {}, 'Practice positions from your own games')),
-    h('li', { class: etapa === 'lograda' ? 'hecha' : practicada ? 'activa' : '' }, h('p', {}, `Play ${total} games in a row ${meta}`), practicada && puntos));
+    ensayo && h('li', { class: ensayo.hecho ? 'hecha' : practicada ? 'activa' : '' }, h('p', {}, `Play ${ensayo.nombre}, the bot that punishes it`)),
+    h('li', { class: etapa === 'lograda' ? 'hecha' : practicada && (!ensayo || ensayo.hecho) ? 'activa' : '' }, h('p', {}, `Play ${total} games in a row ${meta}`), practicada && puntos));
 }
 
-function acciones(usuario, mision, { revisar, repintar }) {
-  const { etapa, tema } = mision;
+function acciones(usuario, mision, { repintar }) {
+  const { etapa, paso, tema, derrota, ensayo } = mision;
   if (etapa === 'practica') return [enlace(`/mission/${usuario}/${tema}`, { class: 'principal' }, mision.faltan < mision.practica ? `Continue, ${mision.faltan} left` : 'Start')];
   if (etapa === 'corregir') return [enlace(`/mission/${usuario}`, { class: 'principal' }, 'Fix it')];
   if (etapa === 'juego') {
-    return [h('a', { class: 'principal', href: 'https://www.chess.com/play/online', target: '_blank', rel: 'noreferrer' }, 'Play on Chess.com'),
-      h('button', { type: 'button', class: 'secundario', onclick: revisar }, 'Check my games')];
+    const antes = paso === 'derrota' ? enlace(`/game/${usuario}/${derrota.id}?analyze=1`, { class: 'principal' }, 'See why I lost')
+      : paso === 'ensayo' && enlace(`/play/${usuario}/weakness`, { class: 'principal' }, `Play ${ensayo.nombre}`);
+    return [antes, h('a', { class: antes ? 'secundario' : 'principal', href: 'https://www.chess.com/play/online', target: '_blank', rel: 'noreferrer' }, 'Play on Chess.com')];
   }
   const siguiente = h('button', { type: 'button', class: 'principal', onclick: async () => {
     siguiente.disabled = true;
@@ -92,16 +94,6 @@ async function pintarHoy(usuario, { rating, ritmo, mision }, controles) {
   return h('section', { class: 'hoy' }, texto, h('div', { class: 'hoy-tablero' }, tablero.nodo, pie));
 }
 
-async function montarConsejo(hueco, usuario) {
-  const datos = await api(`aperturas/${usuario}`).catch(() => null);
-  const lado = datos?.lados.find(({ avance }) => avance.sabidas < avance.total);
-  if (!lado) return;
-  const { elegida, avance, titulo } = lado;
-  hueco.replaceChildren(h('section', { class: 'consejo-apertura' },
-    h('div', {}, h('p', { class: 'tenue' }, `Your opening. ${titulo}.`), h('h2', {}, elegida.apodo), h('p', {}, avance.sabidas ? `${avance.sabidas} of ${avance.total} lines learned.` : 'Picked from your games and your level.')),
-    enlace(`/openings/${usuario}`, { class: 'secundario' }, 'See why')));
-}
-
 const espera = (frase, estado) => h('section', { class: 'final' }, entrenador(frase, 'pensando').nodo,
   h('div', { class: 'avance' }, barra(estado.avance / 100, 'viva'), h('span', { class: 'tenue' }, estado.total ? `${estado.hechas} of ${estado.total} games` : 'Downloading')));
 
@@ -115,9 +107,7 @@ export async function verHoy(vista, { partes: [usuario], ir, alSalir }) {
     mostrada = true;
     const hoy = await pintarHoy(usuario, panel, { revisar: () => (revisar ? revisar() : avisar(EN_CURSO)), repintar: pintar });
     const repaso = ['practica', 'corregir'].includes(panel.mision?.etapa) ? 0 : panel.repaso.pendientes;
-    const apertura = h('div', { class: 'hueco' });
-    vista.replaceChildren(h('div', { class: 'con-dia' }, hoy, bandaDia(usuario, panel.dia, { repaso, conRitmo: true }), apertura));
-    montarConsejo(apertura, usuario);
+    vista.replaceChildren(h('div', { class: 'con-dia' }, hoy, bandaDia(usuario, panel.dia, { repaso })));
     return true;
   };
 

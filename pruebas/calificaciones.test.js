@@ -67,9 +67,9 @@ test('el peón parpadea, mira a los lados y brinca, salvo si se pidió menos mov
   assert.match(estilo, /prefers-reduced-motion: reduce\) \{[^}]*animation: none !important/);
 });
 
-test('My stats dice de quién es el análisis', async () => {
+test('Profile lleva por título el usuario analizado', async () => {
   const codigo = await readFile(new URL('../publico/js/cuenta.js', import.meta.url), 'utf8');
-  assert.match(codigo, /class: 'de-quien' \}, panel\.usuario/);
+  assert.match(codigo, /h\('h1', \{\}, panel\.usuario\)/);
 });
 
 test('el ícono de la pestaña usa el verde del tablero', async () => {

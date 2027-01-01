@@ -17,31 +17,25 @@ const semana = ({ semana: dias }) => h('ol', { class: 'semana', 'aria-label': 'Y
     h('span', { 'aria-hidden': 'true' }, letra.format(dia)), h('i', {}), h('span', { class: 'oculto' }, texto));
 }));
 
-function elegirRitmo(usuario, dia, alCambiar) {
+export function elegirMeta(usuario, dia) {
   const elegir = async (meta) => {
     try {
-      alCambiar(await api(`dia/${usuario}`, { meta }));
+      const nueva = elegirMeta(usuario, await api(`dia/${usuario}`, { meta }));
+      nodo.replaceWith(nueva);
+      nueva.querySelector('[aria-pressed="true"]').focus();
     } catch (fallo) {
       avisar(fallo.message);
     }
   };
-  return h('details', { class: 'mas ritmo' }, h('summary', {}, 'Change my daily goal'),
-    h('div', { class: 'ritmos', role: 'group', 'aria-label': 'Positions a day' }, RITMOS.map(([meta, nombre]) => h('button', { type: 'button', 'aria-pressed': String(meta === dia.ritmo), onclick: () => elegir(meta) }, h('strong', {}, String(meta)), ` ${nombre}`))),
-    h('p', { class: 'tenue' }, 'Positions a day. One missed day a week keeps your streak.'));
+  const nodo = h('div', { class: 'ritmos', role: 'group', 'aria-label': 'Positions a day' }, RITMOS.map(([meta, nombre]) => h('button', { type: 'button', 'aria-pressed': String(meta === dia.ritmo), onclick: () => elegir(meta) }, h('strong', {}, String(meta)), ` ${nombre}`)));
+  return nodo;
 }
 
-export function bandaDia(usuario, dia, { repaso = 0, conRitmo = false, festejar = false } = {}) {
-  const pintar = (actual) => {
-    const nueva = bandaDia(usuario, actual, { repaso, conRitmo });
-    banda.replaceWith(nueva);
-    nueva.querySelector('summary')?.focus();
-  };
-  const banda = h('section', { class: presentes(['dia', dia.listo && 'listo', festejar && dia.listo && 'festejo']).join(' '), 'aria-label': 'Your training today' },
-    h('div', { class: 'dia-meta' }, h('h2', {}, 'Today'), puntos(dia), h('p', {}, fraseDia(dia)),
-      !dia.listo && repaso > 0 && enlace(`/review/${usuario}`, { class: 'texto' }, 'Review old mistakes'),
-      conRitmo && elegirRitmo(usuario, dia, pintar)),
+export function bandaDia(usuario, dia, { repaso = 0, festejar = false } = {}) {
+  return h('section', { class: presentes(['dia', dia.listo && 'listo', festejar && dia.listo && 'festejo']).join(' '), 'aria-label': 'Your training today' },
+    h('div', { class: 'dia-meta' }, h('h2', {}, 'Daily goal'), puntos(dia), h('p', {}, fraseDia(dia)),
+      !dia.listo && repaso > 0 && enlace(`/review/${usuario}`, { class: 'texto' }, 'Review old mistakes')),
     h('div', { class: 'dia-racha' }, h('p', {}, fraseRacha(dia)), semana(dia)));
-  return banda;
 }
 
 export async function montarDia(hueco, usuario, opciones) {

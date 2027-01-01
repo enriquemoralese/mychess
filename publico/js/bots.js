@@ -8,11 +8,6 @@ const PENSAR_MS = 650;
 const boton = (texto, alPulsar, clase = 'secundario') => h('button', { type: 'button', class: clase, onclick: alPulsar }, texto);
 const marcaDe = ({ jugadas, ganadas }) => (jugadas ? `You won ${ganadas} of ${jugadas}` : 'New');
 const cara = ({ pieza: tipo }) => h('div', { class: 'bot-cara' }, pieza('b', tipo));
-const GRUPOS = [
-  ['Made from your games', (bot) => bot.tipo !== 'apertura', null],
-  ['Opening sparring', (bot) => bot.tipo === 'apertura', 'They answer with the moves people at your level really play.'],
-];
-
 const renglon = (usuario, bot, primero) => h('li', { class: 'bot' }, cara(bot),
   h('div', { class: 'bot-texto' }, h('h3', {}, bot.nombre), h('p', {}, bot.lema), h('p', { class: 'tenue' }, bot.dato)),
   h('div', { class: 'bot-nivel' }, h('strong', {}, String(bot.rating)), h('span', { class: 'tenue' }, marcaDe(bot.marca))),
@@ -24,12 +19,8 @@ export async function verBots(vista, { partes: [usuario] }) {
   if (!vista.isConnected) return;
   vista.replaceChildren(h('section', { class: 'cabecera' }, h('h1', {}, 'Your bots'),
     h('p', { class: 'lema' }, `Made from your own games, around your ${rating}. They slip the way people do.`)),
-  ...GRUPOS.map(([titulo, cumple, nota]) => {
-    const lista = bots.filter(cumple);
-    return lista.length > 0 && h('section', { class: 'seccion' }, h('header', {}, h('h2', {}, titulo), nota && h('p', { class: 'tenue' }, nota)),
-      h('ul', { class: 'bots' }, lista.map((bot) => renglon(usuario, bot, bot === bots.find((otro) => otro.tipo === 'debilidad')))));
-  }).filter(Boolean),
-  h('p', { class: 'tenue nota-pie' }, 'Win and a bot gets 50 points stronger. Lose and it eases off by 50. Games with the plan on past the opening leave it as is.'));
+  h('ul', { class: 'bots' }, bots.filter(({ tipo }) => tipo !== 'apertura').map((bot) => renglon(usuario, bot, bot.tipo === 'debilidad'))),
+  h('p', { class: 'tenue nota-pie' }, 'Win and a bot gets 50 points stronger. Lose and it eases off by 50. To practice an opening, go to Openings.'));
 }
 
 const posicionDe = (fen) => fen.split(' ', 4).join(' ');
@@ -237,7 +228,7 @@ export async function verPartidaBot(vista, { partes: [usuario, id], alSalir }) {
           otra.disabled = false;
         }
       }, 'principal');
-      ofrecer(otra, enlace(`/bots/${usuario}`, { class: 'secundario' }, 'Other bots'));
+      ofrecer(otra, actual.tipo === 'apertura' ? enlace(`/openings/${usuario}`, { class: 'secundario' }, 'Back to Openings') : enlace(`/panel/${usuario}`, { class: 'secundario' }, 'Back to Training'));
       try {
         const { partida } = await api(`resultado/${usuario}/${id}`, { resultado: { gano: 1, perdio: 0, tablas: 0.5 }[como], jugadas: mias, guiada, color, movimientos: jugadas.map(({ uci }) => uci) });
         if (partida) controles.querySelector('.principal').after(enlace(`/game/${usuario}/${partida}?analyze=1`, { class: 'secundario' }, 'Analyze this game'));

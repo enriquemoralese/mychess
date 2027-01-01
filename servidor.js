@@ -6,7 +6,7 @@ import { Chess } from 'chess.js';
 import { Acertijos } from './lib/acertijos.js';
 import { Almacen } from './lib/almacen.js';
 import { Aperturas } from './lib/aperturas.js';
-import { anotarBot, armarBots, Bots, finDe, partidaDeBot } from './lib/bots.js';
+import { anotarBot, armarBots, Bots, finDe, partidaDeBot, retadorDe } from './lib/bots.js';
 import { ErrorChesscom, usuarioValido } from './lib/chesscom.js';
 import { Cuentas } from './lib/cuenta.js';
 import { anotar, elegirMeta, hechasHoy, METAS, resumirDias, sembrar } from './lib/dias.js';
@@ -17,7 +17,7 @@ import { Juez } from './lib/juez.js';
 import { armarMomentos } from './lib/momentos.js';
 import { abrirLibro } from './lib/libro.js';
 import { COMPLETO, GrupoDeMotores } from './lib/motor.js';
-import { armarMision, armarPractica, comenzar, superar } from './lib/mision.js';
+import { armarMision, armarPractica, comenzar, encaminar, superar } from './lib/mision.js';
 import { moverUci } from './lib/notacion.js';
 import { armarLeccion, conPreludio, ratingActual, resumir } from './lib/panel.js';
 import { pendientes, programar } from './lib/repaso.js';
@@ -158,8 +158,11 @@ export function crearServidor({ datos, motor = new GrupoDeMotores(), motorHondo 
     'GET estado': async ([usuario]) => entrenador.estado(exigirUsuario(usuario)),
     'GET panel': async ([nombre]) => {
       const usuario = exigirUsuario(nombre);
-      const [{ analisis, fichas, estado }, dias] = await Promise.all([expediente(usuario), diasDe(usuario)]);
-      return { ...resumir(usuario, analisis, fichas, reloj()), mision: armarMision(analisis, estado, fichas, hechasHoy(dias, reloj())), dia: resumirDias(dias, reloj()) };
+      const [{ analisis, fichas, estado }, dias, revisadas, contraBots] = await Promise.all([expediente(usuario), diasDe(usuario), almacen.revisadas(usuario), almacen.partidasDeBots(usuario)]);
+      const mision = armarMision(analisis, estado, fichas, hechasHoy(dias, reloj()));
+      const ultima = analisis.toSorted((a, b) => b.fecha - a.fecha)[0];
+      const camino = encaminar(mision, { ultima, revisadas, contraBots, retador: retadorDe(mision?.tema), desde: estado?.actual?.desde ?? null });
+      return { ...resumir(usuario, analisis, fichas, reloj()), mision: camino, dia: resumirDias(dias, reloj()) };
     },
     'GET partida': async ([nombre, id]) => {
       const usuario = exigirUsuario(nombre);
