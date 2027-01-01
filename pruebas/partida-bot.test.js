@@ -106,3 +106,10 @@ test('el menú de coronación ofrece primero la dama', async () => {
   const codigo = await readFile(new URL('../publico/js/tablero.js', import.meta.url), 'utf8');
   assert.match(codigo, /const CORONAS = \['q', 'n', 'r', 'b'\];/);
 });
+
+test('el toque que abre el menú de coronación no elige pieza', async () => {
+  const codigo = await readFile(new URL('../publico/js/tablero.js', import.meta.url), 'utf8');
+  const menu = codigo.slice(codigo.indexOf('  pedirCoronacion('), codigo.indexOf('  devolver('));
+  assert.match(menu, /'pointerdown', \(\) => \{ propio = true; \}/);
+  assert.match(menu, /evento\.detail && !propio\) evento\.stopPropagation\(\); \}, true\)/);
+});

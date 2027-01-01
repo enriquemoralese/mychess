@@ -399,6 +399,9 @@ export class Tablero {
       h('button', { type: 'button', 'aria-label': NOMBRES[opcion.promotion], onclick: () => { cerrar(); this.jugar(opcion); } }, pieza(opcion.color, opcion.promotion)));
     const menu = h('div', { class: `coronacion${fila ? ' desde-abajo' : ''}`, role: 'dialog', tabindex: -1, 'aria-label': 'Choose a piece', onkeydown: (evento) => evento.key === 'Escape' && cancelar() },
       piezas, h('button', { type: 'button', class: 'cancelar', 'aria-label': 'Cancel', onclick: cancelar }, h('svg', { viewBox: '0 0 10 10', 'aria-hidden': 'true' }, h('path', { d: 'M1.5 1.5l7 7M8.5 1.5l-7 7' }))));
+    let propio = false;
+    menu.addEventListener('pointerdown', () => { propio = true; });
+    menu.addEventListener('click', (evento) => { if (evento.detail && !propio) evento.stopPropagation(); }, true);
     menu.style.left = `${columna * 12.5}%`;
     this.colocar(this.piezas.get(origen).nodo, destino);
     this.nodo.append(menu);
